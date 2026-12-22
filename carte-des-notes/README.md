@@ -1,6 +1,6 @@
 # Le cerveau
 
-Un cerveau 3D de milliers de particules où vivent matières, dossiers, notes et fichiers.
+Un cerveau 3D de milliers de particules où vivent matières, projets, dossiers, notes et fichiers.
 
 - `graph.js` : le cerveau (particules WebGL2, noms sur canvas 2D, souris et doigts)
 - `store.js` : enregistrement (base de l'artifact claude.ai, sinon `localStorage`)

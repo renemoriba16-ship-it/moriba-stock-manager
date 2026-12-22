@@ -185,11 +185,14 @@ void main(){vec4 a=nd(i,0),c=nd(i,1),b=nd(i,2);float s=o.w;vec3 d=o.xyz;float w=
  col=vec4(mix(c.rgb,vec3(1),s<0.?.0:.22*fract(s*5.)),al*c.a*dp*clamp(a.w,0.,1.)*(1.+b.w*.5));put(v,sz*max(a.w,0.));}`,
       flow: HEAD + `layout(location=0) in vec4 l;layout(location=1) in vec2 e;
 void main(){vec4 a=nd(l.x,0),b=nd(l.y,0),ca=nd(l.x,1),cb=nd(l.y,1);bool box=e.y>.5;
- float u=fract(l.z+t*(box?.02:.045)*still);float grow=clamp((t-e.x)/.9,0.,1.);
- bool h=abs(l.x-hot)<.5||abs(l.y-hot)<.5;if(h&&still>.5)u=fract(l.z+t*.16*(abs(l.y-hot)<.5?-1.:1.));
- vec3 m=(a.xyz+b.xyz)*.5;m*=1.+.16/max(.35,length(m));vec3 p=mix(mix(a.xyz,m,u),mix(m,b.xyz,u),u);p+=.008*vec3(sin(l.w*90.),cos(l.w*70.),sin(l.w*50.));
+ bool h=abs(l.x-hot)<.5||abs(l.y-hot)<.5;float dir=h&&abs(l.y-hot)<.5?-1.:1.;
+ float u=fract(l.z+t*(box?.012:.03)*still*dir);float grow=clamp((t-e.x)/.9,0.,1.);
+ vec3 m=(a.xyz+b.xyz)*.5;m*=1.+.16/max(.35,length(m));vec3 p=mix(mix(a.xyz,m,u),mix(m,b.xyz,u),u);
+ float r1=fract(l.w*17.),r2=fract(l.w*91.);p+=sin(u*3.1416)*.011*vec3(sin(l.w*90.+t*.6*still),cos(l.w*70.+t*.5*still),sin(l.w*50.));
+ float beat=pow(.5+.5*cos(6.2832*(u-t*(h?.35:.16)*still*dir+fract((l.x*3.+l.y*7.)*.137))),14.);
  vec3 v=view(p);float g=min(ca.a,cb.a)*(.3+.7*smoothstep(-.6,.4,v.z));
- col=vec4(mix(ca.rgb,cb.rgb,u)*.6+.4,step(u,grow)*min(clamp(a.w,0.,1.),clamp(b.w,0.,1.))*g*(h?1.3:box?.55:1.5));put(v,h?.016:box?.009:.0135);}`
+ col=vec4(mix(ca.rgb,cb.rgb,u)*.85+.15+beat*.25,step(u,grow)*min(clamp(a.w,0.,1.),clamp(b.w,0.,1.))*g*(box?.55:1.)*((h?1.1:.9)*(.55+.45*r1)+beat*.9));
+ put(v,(box?.0046:.0058)+.0025*r2+beat*.0035+(h?.0012:0.));}`
     };
     let P = {}, B = {}, tex, nCore = 0, nFlow = 0, data = new Float32Array(12);
     const UN = ['T', 'V', 'R', 'C', 'M', 't', 'dpr', 'form', 'still', 'Wv', 'hot', 'dim'];
@@ -209,8 +212,8 @@ void main(){vec4 a=nd(l.x,0),b=nd(l.y,0),ca=nd(l.x,1),cb=nd(l.y,1);bool box=e.y>
       fill(B.brain.b[2], own); const R = rng(3), per = Math.max(8, Math.min(150, 16000 / (nodes.length || 1) | 0)), o = [], ix = [];
       for (const n of nodes) { o.push(0, 0, 0, -1); ix.push(n.i); for (let j = 0; j < per; j++) { const z = R() * 2 - 1, a = R() * 6.28, q = Math.sqrt(1 - z * z), r = Math.pow(R(), .55); o.push(q * Math.cos(a) * r, q * Math.sin(a) * r, z * r, R()); ix.push(n.i); } }
       nCore = ix.length; fill(B.core.b[0], new Float32Array(o)); fill(B.core.b[1], new Float32Array(ix));
-      const l = [], e = [], pl = Math.max(8, Math.min(34, 24000 / (links.length || 1) | 0));
-      for (const k of links) { const c = k.box ? pl >> 1 : pl; for (let j = 0; j < c; j++) { l.push(k.source.i, k.target.i, j / c, R()); e.push((k.born - start) / 1000, k.box ? 1 : 0); } }
+      const l = [], e = [], pl = Math.max(10, Math.min(130, 45000 / (links.length || 1) | 0));
+      for (const k of links) { const c = k.box ? pl >> 1 : pl; for (let j = 0; j < c; j++) { l.push(k.source.i, k.target.i, (j + R()) / c, R()); e.push((k.born - start) / 1000, k.box ? 1 : 0); } }
       nFlow = l.length / 4; fill(B.flow.b[0], new Float32Array(l)); fill(B.flow.b[1], new Float32Array(e));
     }
     function draw(now, L) {
@@ -278,11 +281,27 @@ void main(){vec4 a=nd(l.x,0),b=nd(l.y,0),ca=nd(l.x,1),cb=nd(l.y,1);bool box=e.y>
     cx.globalAlpha = 1;
   }
   // Sans WebGL2 : version simple, avec moins de particules.
+  const dust = Array.from({length: 130}, (_, i) => { const R = rng(i + 50), z = R() * 2 - 1, a = R() * 6.28, q = Math.sqrt(1 - z * z), k = Math.pow(R(), .6); return [q * Math.cos(a) * k, q * Math.sin(a) * k, z * k, R()]; });
   function plain() {
-    cx.fillStyle = '#111014'; cx.fillRect(0, 0, W, H);
-    for (let i = 0; i < COUNT; i += 7) { const [x, y, d] = proj(home[i * 4], home[i * 4 + 1], home[i * 4 + 2]), n = nodes[own[i * 2]]; cx.globalAlpha = (.25 + .5 * Math.max(0, d)) * home[i * 4 + 3] * (n?.glow ?? 1); cx.fillStyle = n && own[i * 2 + 1] > .25 ? n.color : '#77728a'; cx.fillRect(x, y, 1.8, 1.8); }
-    for (const l of links) { cx.globalAlpha = .4 * Math.min(l.source.glow, l.target.glow); cx.strokeStyle = l.source.color; cx.beginPath(); cx.moveTo(l.source.sx, l.source.sy); cx.lineTo(l.target.sx, l.target.sy); cx.stroke(); }
-    for (const n of nodes) { cx.globalAlpha = n.glow; cx.fillStyle = cx.strokeStyle = n.color; cx.lineWidth = 2; cx.beginPath(); cx.arc(n.sx, n.sy, Math.max(0, n.pr * n.s), 0, 7); n.box ? cx.stroke() : cx.fill(); }
+    const T = calm.matches ? 0 : performance.now() / 1000, dot = (p, size, al) => { const w = Math.max(1, size * p[3]); cx.globalAlpha = Math.max(0, Math.min(1, al)); cx.fillRect(p[0] - w / 2, p[1] - w / 2, w, w); };
+    cx.fillStyle = '#111014'; cx.fillRect(0, 0, W, H); let ink = '';
+    for (let i = 0; i < COUNT; i += 6) { const p = proj(home[i * 4], home[i * 4 + 1], home[i * 4 + 2]), n = nodes[own[i * 2]], c = n && own[i * 2 + 1] > .25 ? n.color : '#77728a'; if (c !== ink) cx.fillStyle = ink = c; dot(p, .0055, (.2 + .6 * Math.max(0, p[2])) * home[i * 4 + 3] * (n?.glow ?? 1)); }
+    const hot = rubber?.a?.id || hover?.id || sel, per = Math.max(6, Math.min(56, 5000 / (links.length || 1) | 0));
+    for (const l of links) {
+      const {source: a, target: b} = l, h = a.id === hot || b.id === hot, g = Math.min(a.glow, b.glow) * Math.min(1, Math.max(0, a.s)) * Math.min(1, Math.max(0, b.s)), c = l.box ? per >> 1 : per;
+      const m = [(a.dx + b.dx) / 2, (a.dy + b.dy) / 2, (a.dz + b.dz) / 2], k = 1 + .16 / Math.max(.35, Math.hypot(...m));
+      for (let j = 0; j < c; j++) {
+        const s = dust[j][3], u = ((j + s) / c + T * (l.box ? .012 : .03)) % 1, v = 1 - u, w = Math.sin(u * 3.14) * .011, beat = (.5 + .5 * Math.cos(6.2832 * (u - T * (h ? .35 : .16) + a.ph))) ** 14, q = (x, y, z) => v * v * x + 2 * u * v * z * k + u * u * y;
+        const col = u < .5 ? a.color : b.color; if (col !== ink) cx.fillStyle = ink = col;
+        dot(proj(q(a.dx, b.dx, m[0]) + Math.sin(s * 90) * w, q(a.dy, b.dy, m[1]) + Math.cos(s * 70) * w, q(a.dz, b.dz, m[2])), .0035 + beat * .004, g * ((h ? .9 : l.box ? .4 : .6) + beat * .5));
+      }
+    }
+    const grains = Math.max(14, Math.min(120, 6000 / (nodes.length || 1) | 0));
+    for (const n of nodes) {
+      cx.fillStyle = ink = n.color; const R = n.r * n.big * n.s;
+      for (let j = 0; j < grains; j++) { const [x, y, z, s] = dust[j], an = n.box ? s * 6.2832 + T * .35 : T * (.25 + s * .4), c = Math.cos(an), d = Math.sin(an);
+        dot(n.box ? proj(n.dx + c * R, n.dy + d * R * Math.cos(n.ph * .4), n.dz + d * R * Math.sin(n.ph * .4)) : proj(n.dx + (c * x - d * z) * R, n.dy + y * R, n.dz + (d * x + c * z) * R), .006 + .004 * s, n.glow * .9); }
+    }
     cx.globalAlpha = 1;
   }
 
@@ -302,7 +321,7 @@ void main(){vec4 a=nd(l.x,0),b=nd(l.y,0),ca=nd(l.x,1),cb=nd(l.y,1);bool box=e.y>
     if (fingers.size === 2) { release(); const [p, q] = [...fingers.values()]; pinch = Math.hypot(p[0] - q[0], p[1] - q[1]); return; }
     if (e.button === 1) return; const n = e.button ? null : at(x, y, e.pointerType === 'touch' ? 16 : 7);
     drag = {n, x, y, lx: x, ly: y, moved: false, pan: e.button === 2};
-    if (n && !n.box && (linking || e.shiftKey)) { rubber = {a: n, x, y}; drag.link = true; }
+    if (n && (linking || e.shiftKey)) { rubber = {a: n, x, y}; drag.link = true; }
   });
   cv.addEventListener('pointermove', e => {
     const [x, y] = pos(e); if (e.pointerType !== 'touch') mouse = [x, y];
@@ -310,7 +329,7 @@ void main(){vec4 a=nd(l.x,0),b=nd(l.y,0),ca=nd(l.x,1),cb=nd(l.y,1);bool box=e.y>
     if (fingers.size === 2) { const [p, q] = [...fingers.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinch) zoom(d / pinch); pinch = d; return; }
     if (!drag) { hover = e.pointerType === 'touch' ? null : at(x, y); cv.style.cursor = hover ? (linking ? 'crosshair' : 'pointer') : 'grab'; return; }
     if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 5) return; drag.moved = true;
-    if (drag.link) { rubber.x = x; rubber.y = y; const t = at(x, y, 14, drag.n); rubber.b = t && !t.box ? t : null; }
+    if (drag.link) { rubber.x = x; rubber.y = y; const t = at(x, y, 14, drag.n); rubber.b = t; }
     else if (drag.pan) { const [a, b, c] = unproj(drag.lx, drag.ly, 0), [p, q, r] = unproj(x, y, 0); to.x += a - p; to.y += b - q; to.w += c - r; }
     else if (drag.n) { drag.n.held = unproj(x, y, Math.max(drag.n.d, .1)); const t = at(x, y, 12, drag.n); dropOn = t?.box ? t : null; }
     else turn(x - drag.lx, y - drag.ly);

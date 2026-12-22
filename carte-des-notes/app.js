@@ -7,13 +7,14 @@ const I = {
   down: '<path d="M12 4v11M7.500 11l4.500 4.500L16.500 11M5 20h14"/>', fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   link: '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M8.200 15.800l7.600-7.600"/>', folder: '<path d="M3 7a2 2 0 012-2h4l2 2.500h8a2 2 0 012 2V17a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
   play: '<path d="M8 5.500v13l10.500-6.500z"/>', chev: '<path d="M9 6l6 6-6 6"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/>',
-  subject: '<path d="M4 5.500A2.500 2.500 0 016.500 3H20v15H6.500A2.500 2.500 0 004 20.500zM4 20.500A2.500 2.500 0 006.500 21H20"/>', note: '<path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/>', file: '<path d="M19 11l-7.500 7.500a4.500 4.500 0 01-6.400-6.400L13 4.300a3 3 0 014.200 4.200L9.600 16a1.500 1.500 0 01-2.100-2.100L14 7.500"/>', target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.500"/>'
+  project: '<path d="M6 21V4h12l-2.500 4L18 12H6"/>', subject: '<path d="M4 5.500A2.500 2.500 0 016.500 3H20v15H6.500A2.500 2.500 0 004 20.500zM4 20.500A2.500 2.500 0 006.500 21H20"/>', note: '<path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/>', file: '<path d="M19 11l-7.500 7.500a4.500 4.500 0 01-6.400-6.400L13 4.300a3 3 0 014.200 4.200L9.600 16a1.500 1.500 0 01-2.100-2.100L14 7.500"/>', target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.500"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const icons = root => root.querySelectorAll('[data-i]').forEach(e => { if (!e.firstElementChild) e.innerHTML = ic(e.dataset.i); });
 const COLORS = [['Rouge', '#ff5252'], ['Orange', '#ff9447'], ['Jaune', '#ffca28'], ['Vert', '#3ad353'], ['Bleu', '#45b0ff'], ['Violet', '#9673ff'], ['Rose', '#ff70b5'], ['Blanc', '#e6e6e6']];
-const KIND = {subject: 'Matière', folder: 'Dossier', note: 'Note', file: 'Fichier'};
-const isBox = n => n && (n.kind === 'subject' || n.kind === 'folder');
+const KIND = {subject: 'Matière', project: 'Projet', folder: 'Dossier', note: 'Note', file: 'Fichier'};
+const boxy = k => k === 'subject' || k === 'project' || k === 'folder', roots = k => k === 'subject' || k === 'project';
+const isBox = n => n && boxy(n.kind);
 const hex = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : null;
 const pref = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('cdn-' + k)); localStorage.setItem('cdn-' + k, JSON.stringify(v)); } catch { return null; } };
 const shut = new Set(pref('shut') || []);
@@ -105,9 +106,9 @@ const linked = (a, b) => edges.some(e => (e.a === a && e.b === b) || (e.a === b 
 const withLink = (body, title) => (body ? body.trimEnd() + '\n' : '') + `[[${title}]]`;
 function join(a, b) {
   if (a === b || !N.has(a) || !N.has(b)) return;
-  if (linked(a, b)) return toast('Ces deux notes sont déjà reliées');
+  if (linked(a, b)) return toast('Ces deux éléments sont déjà reliés');
   flush(); commit([patch(a, {body: withLink(N.get(a).body, N.get(b).title)})]);
-  toast(`« ${N.get(a).title} » reliée à « ${N.get(b).title} »`, 'Annuler', undo);
+  toast(`Lien créé : « ${N.get(a).title} » et « ${N.get(b).title} »`, 'Annuler', undo);
 }
 function rename(id, raw) {
   const n = N.get(id), old = n.title, t = unique(raw, id, n.parent, isBox(n));
@@ -164,7 +165,7 @@ function panel(force) {
   const n = N.get(sel), p = $('#panel'); if (!n) return;
   if (built !== n.id || force) {
     built = n.id; const box = isBox(n), a = n.asset, src = a && '/_blob/' + encodeURIComponent(a.id);
-    p.innerHTML = `<div class="top"><p id="nPath"></p>${box ? '' : `<button class="ic" id="nLink" aria-label="Relier à une autre note" title="Relier à une autre note">${ic('link')}</button>`}<button class="ic" id="nSee" aria-label="Voir dans le cerveau" title="Voir dans le cerveau">${ic('target')}</button><button class="ic danger" id="nDel" aria-label="Supprimer" title="Supprimer">${ic('trash')}</button><button class="ic" id="nX" aria-label="Fermer" title="Fermer">${ic('x')}</button></div>
+    p.innerHTML = `<div class="top"><p id="nPath"></p><button class="ic" id="nLink" aria-label="Relier à autre chose" title="Relier à autre chose">${ic('link')}</button><button class="ic" id="nSee" aria-label="Voir dans le cerveau" title="Voir dans le cerveau">${ic('target')}</button><button class="ic danger" id="nDel" aria-label="Supprimer" title="Supprimer">${ic('trash')}</button><button class="ic" id="nX" aria-label="Fermer" title="Fermer">${ic('x')}</button></div>
       <textarea id="nTitle" rows="1" aria-label="Titre" maxlength="140"></textarea>
       ${a ? (/^image\//.test(a.type) ? `<img class="prev" src="${esc(src)}" alt="">` : '') + `<a class="btn" href="${esc(src)}" target="_blank" rel="noopener">Ouvrir le fichier (${kb(a.size)})</a>` : ''}
       ${box ? `<button class="main" id="nAdd">${ic('plus')}Ajouter dedans</button>` : ''}
@@ -180,7 +181,7 @@ function panel(force) {
     b.onblur = () => { flush(); setTimeout(() => { const a = $('#ac'); if (a && document.activeElement !== b) a.hidden = true; }, 200); };
     b.onkeydown = acKeys;
     $('#nX').onclick = () => open(null); $('#nSee').onclick = () => Graph.reveal(id); $('#nDel').onclick = () => remove(id);
-    if (!box) $('#nLink').onclick = () => setLinking(true, id); else $('#nAdd').onclick = () => adder('note', id);
+    $('#nLink').onclick = () => setLinking(true, id); if (box) $('#nAdd').onclick = () => adder('note', id);
     $('#nPlace').onchange = e => move(id, e.target.value || null);
   }
   const t = $('#nTitle'), b = $('#nBody');
@@ -193,7 +194,7 @@ function panel(force) {
   const outs = edges.filter(e => e.a === n.id).map(e => N.get(e.b)), ins = edges.filter(e => e.b === n.id && !outs.includes(N.get(e.a))).map(e => N.get(e.a)), k = isBox(n) ? kids(n.id) : [];
   const rel = (isBox(n) ? `<h3>Contenu (${k.length})</h3><div class="chips">${k.map(chip).join('') || '<p class="mute">Ce dossier est vide.</p>'}</div>` : '')
     + (outs.length ? `<h3>Mène à</h3><div class="chips">${outs.map(chip).join('')}</div>` : '') + (ins.length ? `<h3>Citée par</h3><div class="chips">${ins.map(chip).join('')}</div>` : '')
-    + (!isBox(n) && !outs.length && !ins.length ? '<p class="mute">Aucun lien. Utilise le bouton Relier, ou tape [[ dans le texte.</p>' : '');
+    + (!outs.length && !ins.length ? '<p class="mute">Aucun lien. Utilise le bouton Relier, ou tape [[ dans le texte.</p>' : '');
   if ($('#nRel')._h !== rel) { $('#nRel').innerHTML = rel; $('#nRel')._h = rel; }
   $('#nPlace').innerHTML = places(n.parent, under(n.id)); $('#nCol').innerHTML = swatches(n.color, true);
 }
@@ -258,7 +259,7 @@ function dialog(html) {
 function create({kind, title, parent = null, color = null, body = ''}) {
   if (!Store.ready) return toast('Attends que tes notes soient chargées');
   flush(); const id = Store.id(), now = Date.now();
-  commit([[id, {kind, title: unique(title, id, parent, kind === 'subject' || kind === 'folder'), parent, color, body, created: now, updated: now}]]);
+  commit([[id, {kind, title: unique(title, id, parent, boxy(kind)), parent, color, body, created: now, updated: now}]]);
   if (parent) shut.delete(parent); setTimeout(() => open(id, true), 60); return id;
 }
 function adder(kind = 'note', parent) {
@@ -266,11 +267,11 @@ function adder(kind = 'note', parent) {
   const s = N.get(sel); parent ??= isBox(s) ? s.id : s?.parent || kids(null).find(isBox)?.id || null;
   let color = COLORS[kids(null).length % 7][1], name = '';
   const show = () => {
-    const box = kind === 'subject' || kind === 'folder';
+    const box = boxy(kind);
     dialog(`<form id="fAdd"><h2>Ajouter</h2>
-      <div class="kinds">${Object.entries({subject: 'Matière', folder: 'Dossier', note: 'Note', file: 'Fichiers'}).map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${ic(k)}${l}</button>`).join('')}</div>
-      ${kind === 'file' ? '' : `<label>Nom<input id="aName" autocomplete="off" maxlength="140" placeholder="${{subject: 'Marketing, Droit, Statistiques…', folder: 'Chapitres, Fiches, TD…', note: 'Titre de la note'}[kind]}"></label>`}
-      ${kind === 'subject' ? '' : `<label>${kind === 'file' ? 'Les ranger' : 'Le ranger'} dans<select id="aPlace">${places(parent)}</select></label>`}
+      <div class="kinds">${Object.entries({subject: 'Matière', project: 'Projet', folder: 'Dossier', note: 'Note', file: 'Fichiers'}).map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${ic(k)}${l}</button>`).join('')}</div>
+      ${kind === 'file' ? '' : `<label>Nom<input id="aName" autocomplete="off" maxlength="140" placeholder="${{subject: 'Marketing, Droit, Statistiques…', project: 'Mémoire, Exposé, Boutique…', folder: 'Chapitres, Fiches, TD…', note: 'Titre de la note'}[kind]}"></label>`}
+      ${roots(kind) ? '' : `<label>${kind === 'file' ? 'Les ranger' : 'Le ranger'} dans<select id="aPlace">${places(parent)}</select></label>`}
       ${box ? `<div class="sec"><p class="mute">Couleur des notes à l'intérieur</p>${swatches(color)}</div>` : ''}
       ${kind === 'file' ? `<div class="pair"><button type="button" id="aF">${ic('file')}Choisir des fichiers</button><button type="button" id="aD">${ic('folder')}Choisir un dossier</button></div><p class="mute">Les fichiers .md et .txt deviennent des notes, avec leurs liens [[ ]]. Un dossier garde son rangement : tu peux donner tout ton coffre Obsidian.</p>` : ''}
       <div class="end"><button type="button" data-close>Fermer</button>${kind === 'file' ? '' : '<button class="main">Ajouter</button>'}</div></form>`);
@@ -278,7 +279,7 @@ function adder(kind = 'note', parent) {
     if (nm) { nm.value = name; nm.focus(); nm.oninput = () => { name = nm.value; nm.setCustomValidity(''); }; }
     if ($('#aPlace')) $('#aPlace').onchange = e => parent = e.target.value || null;
     f.onclick = e => { const k = e.target.closest('[data-k]'), c = e.target.closest('[data-color]'); if (k) { kind = k.dataset.k; show(); } if (c) { color = c.dataset.color; f.querySelectorAll('[data-color]').forEach(x => x.setAttribute('aria-pressed', x === c)); } };
-    f.onsubmit = e => { e.preventDefault(); if (!nm) return; if (!clean(name)) { nm.setCustomValidity('Donne un nom'); return nm.reportValidity(); } $('#dlg').close(); create({kind, title: name, parent: kind === 'subject' ? null : parent, color: box ? color : null}); };
+    f.onsubmit = e => { e.preventDefault(); if (!nm) return; if (!clean(name)) { nm.setCustomValidity('Donne un nom'); return nm.reportValidity(); } $('#dlg').close(); create({kind, title: name, parent: roots(kind) ? null : parent, color: box ? color : null}); };
     if (kind === 'file') for (const [b, i] of [['#aF', '#pickFiles'], ['#aD', '#pickDir']]) $(b).onclick = () => { $(i).onchange = ev => { const l = [...ev.target.files].map(f => ({path: f.webkitRelativePath || f.name, file: f})); ev.target.value = ''; $('#dlg').close(); bring(l, parent); }; $(i).click(); };
   };
   show();
@@ -355,7 +356,7 @@ function ideas() {
   // 1. notes hors dossier
   const boxes = [...N.values()].filter(isBox).map(b => { const m = new Map(), ks = list.filter(n => n.parent === b.id); for (const w of words(b.title)) m.set(w, 3); for (const k of ks) for (const [w, c] of bag.get(k.id)) m.set(w, (m.get(w) || 0) + c); return {b, m}; });
   for (const n of list) {
-    const p = N.get(n.parent); if (p && !(p.kind === 'subject' && kids(p.id).some(isBox))) continue;
+    const p = N.get(n.parent); if (p && !(roots(p.kind) && kids(p.id).some(isBox))) continue;
     let best = null, bs = .14; const near = edges.filter(e => e.a === n.id || e.b === n.id).map(e => N.get(e.a === n.id ? e.b : e.a).parent);
     for (const {b, m} of boxes) { if (b.id === n.parent || (p && !under(p.id).has(b.id))) continue; const s = cos(bag.get(n.id), m).v + (near.length ? .5 * near.filter(x => x === b.id).length / near.length : 0); if (s > bs) { bs = s; best = b; } }
     if (best) add({key: `m${n.id}>${best.id}`, t: `Ranger « ${n.title} » dans « ${best.title} »`, why: 'Sujet ou liens proches', id: n.id, run: () => N.has(n.id) && N.has(best.id) && commit([patch(n.id, {parent: best.id})])});
@@ -429,10 +430,10 @@ async function exporter() {
 /* ---------- Barre d'outils, clavier ---------- */
 function setLinking(v, from = null) {
   linking = v; linkFrom = from; Graph.link(v); $('#link').setAttribute('aria-pressed', v);
-  $('#hint').hidden = !v; if (v) $('#hint').textContent = from ? `Touche la note à relier à « ${N.get(from).title} »` : 'Tire un trait d\'une note à une autre, ou touche-les l\'une après l\'autre';
+  $('#hint').hidden = !v; if (v) $('#hint').textContent = from ? `Touche ce que tu veux relier à « ${N.get(from).title} »` : 'Tire un fil entre deux éléments (matière, projet, dossier ou note), ou touche-les l\'un après l\'autre';
 }
 Graph.on({
-  open: id => { if (!linking) return open(id); if (isBox(N.get(id))) return; if (!linkFrom) return setLinking(true, id); const a = linkFrom; if (a === id) return; setLinking(false); join(a, id); },
+  open: id => { if (!linking) return open(id); if (!linkFrom) return setLinking(true, id); const a = linkFrom; if (a === id) return; setLinking(false); join(a, id); },
   blank: () => { if (linking) setLinking(false); else if (sel) open(null); }, create: () => adder('note'),
   link: (a, b) => { setLinking(false); join(a, b); }, move
 });

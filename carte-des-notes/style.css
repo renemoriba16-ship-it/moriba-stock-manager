@@ -82,7 +82,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 dialog{border:0;background:var(--side);color:var(--ink);border-radius:18px;padding:22px;width:min(480px,calc(100vw - 32px));max-height:min(86vh,720px);overflow:auto;box-shadow:0 24px 80px #000a}
 dialog[open]{animation:pop .3s var(--out)}dialog::backdrop{background:#0009}
 dialog form{display:grid;gap:16px}
-.kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kinds button{flex-direction:column;gap:4px;padding:10px 2px;font-size:14px;min-height:68px}.kinds [aria-pressed=true]{background:#4a4461}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}.kinds button{flex-direction:column;gap:4px;padding:10px 2px;font-size:14px;min-height:68px}.kinds [aria-pressed=true]{background:#4a4461}
 .end{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
 .list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
