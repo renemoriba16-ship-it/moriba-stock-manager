@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>Le cerveau</title>
-<meta name="claude:search" content="Un cerveau en 3D fait de milliers de particules, où chaque matière, projet, dossier, note ou fichier est une zone lumineuse colorée. On le fait tourner, on zoome, on ouvre une note, on relie les idées avec des [[liens]] et on importe ou exporte un coffre Obsidian. Fond noir, particules de couleur. Aussi appelé : second cerveau, graphe de connaissances, carte de notes.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111014">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Le cerveau">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -17,8 +24,11 @@
   </div>
   <nav id="tree" aria-label="Matières, dossiers et notes"></nav>
   <footer>
+    <p id="mState" role="status" hidden></p>
+    <button id="moodle"><span data-i="cap"></span>Mes cours Moodle</button>
     <button id="tidy"><span data-i="spark"></span>Organiser<b id="tidyN" hidden></b></button>
     <button id="export"><span data-i="down"></span>Exporter vers Obsidian</button>
+    <button id="out"><span data-i="out"></span>Se déconnecter</button>
     <p id="state" role="status">Connexion…</p>
   </footer>
 </aside>
@@ -40,11 +50,17 @@
   <div id="drop"><p></p></div>
 </main>
 <section id="panel" aria-label="Note ouverte" inert></section>
+<div id="gate" hidden></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <input type="file" id="pickFiles" multiple hidden><input type="file" id="pickDir" webkitdirectory hidden>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
 <script src="graph.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
+<script src="quiz.js"></script>
+<script src="moodle.js"></script>
+<script src="compte.js"></script>
 </body>
 </html>

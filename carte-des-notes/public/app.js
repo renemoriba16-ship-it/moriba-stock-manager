@@ -1,4 +1,4 @@
-{
+const App = (() => {
 const $ = s => document.querySelector(s), {N, commit} = Store;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const I = {
@@ -7,6 +7,7 @@ const I = {
   down: '<path d="M12 4v11M7.500 11l4.500 4.500L16.500 11M5 20h14"/>', fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   link: '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M8.200 15.800l7.600-7.600"/>', folder: '<path d="M3 7a2 2 0 012-2h4l2 2.500h8a2 2 0 012 2V17a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
   play: '<path d="M8 5.500v13l10.500-6.500z"/>', chev: '<path d="M9 6l6 6-6 6"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/>',
+  quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.300a2.600 2.600 0 115 .9c0 1.700-2.500 2-2.500 3.600M12 17h.01"/>', cap: '<path d="M2 9l10-5 10 5-10 5zM6 11.500V16c3 2.700 9 2.700 12 0v-4.500"/>', out: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
   project: '<path d="M6 21V4h12l-2.500 4L18 12H6"/>', subject: '<path d="M4 5.500A2.500 2.500 0 016.500 3H20v15H6.500A2.500 2.500 0 004 20.500zM4 20.500A2.500 2.500 0 006.500 21H20"/>', note: '<path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/>', file: '<path d="M19 11l-7.500 7.500a4.500 4.500 0 01-6.400-6.400L13 4.300a3 3 0 014.200 4.200L9.600 16a1.500 1.500 0 01-2.100-2.100L14 7.500"/>', target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.500"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
@@ -137,7 +138,7 @@ function remove(id) {
 }
 
 /* ---------- Note ouverte ---------- */
-let timer = 0, built = null;
+let timer = 0, built = null, has;
 function flush() {
   clearTimeout(timer); timer = 0;
   const b = $('#nBody'), n = N.get(built);
@@ -152,7 +153,6 @@ function open(id, show) {
   if (n) { if (show || w <= 620) Graph.reveal(id); panel(true); p.scrollTop = 0; } else built = null;
   T.querySelectorAll('.row').forEach(r => r.classList.toggle('on', r.dataset.id === id));
   T.querySelector('.row.on')?.scrollIntoView({block: 'nearest'});
-  self.claude?.hot?.snapshot?.(() => ({sel}));
 }
 const places = (cur, skip = new Set()) => {
   const out = [`<option value="">Racine</option>`], go = (p, d) => kids(p).filter(isBox).forEach(n => { if (skip.has(n.id)) return; out.push(`<option value="${esc(n.id)}" ${n.id === cur ? 'selected' : ''}>${'\u2003'.repeat(d)}${esc(n.title)}</option>`); go(n.id, d + 1); });
@@ -163,17 +163,22 @@ const swatches = (cur, auto) => `<div class="sw" role="group" aria-label="Couleu
 const kb = s => s > 1e6 ? (s / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(s / 1e3)) + ' Ko';
 function panel(force) {
   const n = N.get(sel), p = $('#panel'); if (!n) return;
-  if (built !== n.id || force) {
-    built = n.id; const box = isBox(n), a = n.asset, src = a && '/_blob/' + encodeURIComponent(a.id);
+  if (built !== n.id || force || (has !== n.asset?.id && !$('#nBody')?.dataset.dirty)) {
+    built = n.id; const box = isBox(n), a = n.asset, mo = n.moodle;
     p.innerHTML = `<div class="top"><p id="nPath"></p><button class="ic" id="nLink" aria-label="Relier à autre chose" title="Relier à autre chose">${ic('link')}</button><button class="ic" id="nSee" aria-label="Voir dans le cerveau" title="Voir dans le cerveau">${ic('target')}</button><button class="ic danger" id="nDel" aria-label="Supprimer" title="Supprimer">${ic('trash')}</button><button class="ic" id="nX" aria-label="Fermer" title="Fermer">${ic('x')}</button></div>
       <textarea id="nTitle" rows="1" aria-label="Titre" maxlength="140"></textarea>
-      ${a ? (/^image\//.test(a.type) ? `<img class="prev" src="${esc(src)}" alt="">` : '') + `<a class="btn" href="${esc(src)}" target="_blank" rel="noopener">Ouvrir le fichier (${kb(a.size)})</a>` : ''}
-      ${box ? `<button class="main" id="nAdd">${ic('plus')}Ajouter dedans</button>` : ''}
+      ${a ? (/^image\//.test(a.type) ? `<img class="prev" id="nImg" alt="">` : '') + `<a class="btn" id="nFile" target="_blank" rel="noopener">Ouvrir le fichier (${kb(a.size)})</a>` : ''}
+      ${mo ? `${mo.gone ? '<p class="mute">Cet élément n\'est plus sur Moodle. Ta copie reste ici.</p>' : /^https:\/\//.test(mo.url || '') ? `<a class="btn" href="${esc(mo.url)}" target="_blank" rel="noopener">${mo.type === 'url' ? 'Ouvrir le lien' : 'Ouvrir sur Moodle'}</a>` : ''}` : ''}
+      <button class="main" id="nQuiz">${ic('quiz')}${box ? 'Faire un quiz' : 'Faire un quiz là-dessus'}</button>
+      ${box ? `<button id="nAdd">${ic('plus')}Ajouter dedans</button>` : ''}
+      ${mo?.text ? `<div class="sec"><h3>Sur Moodle</h3><div class="md" id="nMoo"></div></div>` : ''}
       <div class="tabs"><button data-mode="read">Lire</button><button data-mode="write">Écrire</button></div>
       <div class="write"><textarea id="nBody" aria-label="Contenu" placeholder="Écris ici. Tape [[ pour relier une autre note."></textarea><div id="ac" hidden></div></div><div class="md" id="nMd"></div>
       <div class="sec" id="nRel"></div>
       <label>Rangé dans<select id="nPlace"></select></label><div class="sec"><h3>Couleur</h3><div id="nCol"></div></div>`;
-    const t = $('#nTitle'), b = $('#nBody'), id = n.id;
+    const t = $('#nTitle'), b = $('#nBody'), id = n.id; $('#nQuiz').onclick = () => { flush(); Quiz.setup(id); };
+    if (mo?.text) $('#nMoo').innerHTML = md(mo.text); has = a?.id;
+    if (a) Store.url(a.id).then(u => { if (built !== id || !$('#nFile')) return; if (u) { $('#nFile').href = u; if ($('#nImg')) $('#nImg').src = u; } else $('#nFile').textContent = 'Fichier lisible en ligne seulement'; });
     b.value = n.body || '';
     t.onchange = () => { rename(id, t.value); t.value = N.get(id)?.title || ''; };
     t.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); t.blur(); if (mode === 'write') b.focus(); } };
@@ -335,7 +340,7 @@ function search() {
   flush(); const d = dialog(`<div class="sec"><label>Chercher<input id="q" type="search" autocomplete="off" placeholder="Un titre ou un mot"></label><div class="hits" id="hits"></div></div>`), q = $('#q'); let i = 0;
   const show = () => {
     const w = flat(q.value).split(/\s+/).filter(Boolean); i = 0;
-    const l = [...N.values()].map(n => { const t = flat(n.title), b = flat(n.body || ''); return {n, s: w.every(x => t.includes(x)) ? 2 : w.every(x => t.includes(x) || b.includes(x)) ? 1 : 0}; }).filter(x => x.s).sort((a, b) => b.s - a.s || (b.n.updated || 0) - (a.n.updated || 0)).slice(0, 12);
+    const l = [...N.values()].map(n => { const t = flat(n.title), b = flat((n.body || '') + ' ' + (n.moodle?.text || '')); return {n, s: w.every(x => t.includes(x)) ? 2 : w.every(x => t.includes(x) || b.includes(x)) ? 1 : 0}; }).filter(x => x.s).sort((a, b) => b.s - a.s || (b.n.updated || 0) - (a.n.updated || 0)).slice(0, 12);
     $('#hits').innerHTML = l.map(({n}, j) => `<button class="${j ? '' : 'on'}" data-id="${esc(n.id)}"><i class="dot ${isBox(n) ? 'ring' : ''}" style="--c:${colorOf(n)}"></i><span>${esc(n.title)}<small>${esc([KIND[n.kind], ...trail(n)].join(' · '))}</small></span></button>`).join('') || `<p class="mute">Aucun résultat.</p>`;
   };
   const go = id => { d.close(); open(id, true); };
@@ -348,7 +353,7 @@ const STOP = new Set('les des une dans pour par sur avec est sont que qui quoi d
 const words = s => flat(s.replace(LINK, ' ')).match(/[a-z]{3,}/g)?.filter(w => !STOP.has(w)) || [];
 const no = new Set(pref('no') || []);
 function ideas() {
-  const list = [...N.values()].filter(n => !isBox(n)), bag = new Map(), df = new Map(), out = [];
+  const list = [...N.values()].filter(n => !isBox(n) && (!n.moodle || n.body)), bag = new Map(), df = new Map(), out = [];
   for (const n of list) { const m = new Map(); for (const w of words(n.title + ' ' + n.title + ' ' + (n.body || ''))) m.set(w, (m.get(w) || 0) + 1); bag.set(n.id, m); for (const w of m.keys()) df.set(w, (df.get(w) || 0) + 1); }
   const wt = (w, c) => (1 + Math.log(c)) * Math.log(1 + list.length / (df.get(w) || 1));
   const cos = (a, b) => { let d = 0, x = 0, y = 0, s = 0; for (const [w, c] of a) { const v = wt(w, c); x += v * v; if (b.has(w)) { d += v * wt(w, b.get(w)); s++; } } for (const [w, c] of b) y += wt(w, c) ** 2; return {v: d / (Math.sqrt(x * y) || 1), s}; };
@@ -362,7 +367,7 @@ function ideas() {
     if (best) add({key: `m${n.id}>${best.id}`, t: `Ranger « ${n.title} » dans « ${best.title} »`, why: 'Sujet ou liens proches', id: n.id, run: () => N.has(n.id) && N.has(best.id) && commit([patch(n.id, {parent: best.id})])});
   }
   // 2. titres cités sans lien
-  const sorted = list.slice(0, 600);
+  const sorted = list.filter(n => !n.moodle || n.body).slice(0, 400); // les cours Moodle sont déjà rangés
   const pairs = new Set();
   for (const n of sorted) {
     const bare = flat2((n.body || '').replace(LINK, x => ' '.repeat(x.length)));
@@ -408,23 +413,22 @@ function zip(files) {
 }
 const fname = s => s.replace(/[<>"?*\\/:|]/g, '-').replace(/[. ]+$/, '') || 'Sans titre';
 async function vault() {
-  const files = [], miss = [], groups = [];
+  const files = [], miss = [], groups = [], full = n => [n.body, n.moodle?.text].filter(Boolean).join('\n\n');
   for (const n of N.values()) {
     const p = [...trail(n), n.title].map(fname).join('/');
-    if (isBox(n)) { if (hex(n.color)) groups.push({d: p.split('/').length, query: `path:"${p}/"`, color: {a: 1, rgb: parseInt(n.color.slice(1), 16)}}); if (n.body) files.push([`${p}/${fname(n.title)}.md`, n.body]); else if (!kids(n.id).length) files.push([p + '/', '']); }
-    else if (n.asset) { try { const r = await fetch('/_blob/' + encodeURIComponent(n.asset.id)); if (!r.ok) throw 0; files.push([p, new Uint8Array(await r.arrayBuffer())]); } catch { miss.push(n.title); } if (n.body) files.push([p + '.md', n.body]); }
-    else files.push([p + '.md', n.body || '']);
+    if (isBox(n)) { if (hex(n.color)) groups.push({d: p.split('/').length, query: `path:"${p}/"`, color: {a: 1, rgb: parseInt(n.color.slice(1), 16)}}); if (full(n)) files.push([`${p}/${fname(n.title)}.md`, full(n)]); else if (!kids(n.id).length) files.push([p + '/', '']); }
+    else if (n.asset) { try { const r = await Cloud.storage.from('files').download(n.asset.id); if (r.error) throw 0; files.push([p, new Uint8Array(await r.data.arrayBuffer())]); } catch { miss.push(n.title); } if (full(n)) files.push([p + '.md', full(n)]); }
+    else files.push([p + '.md', full(n)]);
   }
   groups.sort((a, b) => b.d - a.d); files.push(['.obsidian/graph.json', JSON.stringify({colorGroups: groups.map(({query, color}) => ({query, color}))})]);
   return {blob: zip(files), miss};
 }
 async function exporter() {
   flush(); if (!N.size) return toast('Rien à exporter pour l\'instant');
-  const dl = window.claude?.use ? await claude.use('downloads').catch(() => null) : null;
-  dialog(`<div class="sec" style="gap:14px"><h2>Exporter vers Obsidian</h2><p style="margin:0">Tu reçois un .zip avec tes dossiers, tes notes en .md, tes liens et tes couleurs.</p><ol style="margin:0;padding-left:1.3em"><li>Dézippe-le dans un nouveau dossier.</li><li>Dans Obsidian, choisis « Ouvrir un dossier comme coffre ».</li><li>Ouvre la vue graphe.</li></ol><p class="mute" id="xMsg">${dl ? 'Préparation…' : 'Le téléchargement n\'est pas disponible dans cette vue. Ouvre la page dans un navigateur, connecté à ton compte.'}</p><div class="end"><button data-close>Fermer</button><button class="main" id="xGo" disabled>Télécharger</button></div></div>`);
-  if (!dl) return; const {blob, miss} = await vault(), b = $('#xGo'), m = $('#xMsg'); if (!b) return;
+  dialog(`<div class="sec" style="gap:14px"><h2>Exporter vers Obsidian</h2><p style="margin:0">Tu reçois un .zip avec tes dossiers, tes notes en .md, tes liens et tes couleurs.</p><ol style="margin:0;padding-left:1.3em"><li>Dézippe-le dans un nouveau dossier.</li><li>Dans Obsidian, choisis « Ouvrir un dossier comme coffre ».</li><li>Ouvre la vue graphe.</li></ol><p class="mute" id="xMsg">Préparation…</p><div class="end"><button data-close>Fermer</button><button class="main" id="xGo" disabled>Télécharger</button></div></div>`);
+  const {blob, miss} = await vault(), b = $('#xGo'), m = $('#xMsg'); if (!b) return;
   m.textContent = miss.length ? `Fichiers impossibles à inclure : ${miss.join(', ')}` : `${N.size} éléments, ${kb(blob.size)}`; b.disabled = false;
-  b.onclick = async () => { b.disabled = true; try { await dl.save({filename: 'Le cerveau.zip', data: blob}); $('#dlg').close(); toast('Coffre exporté'); } catch (e) { b.disabled = false; m.textContent = e?.code === 'declined' ? 'Téléchargement annulé.' : 'Le téléchargement a échoué. Réessaie dans un instant.'; } };
+  b.onclick = () => { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = 'Le cerveau.zip'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); $('#dlg').close(); toast('Coffre exporté'); };
 }
 
 /* ---------- Barre d'outils, clavier ---------- */
@@ -456,10 +460,10 @@ addEventListener('keydown', e => {
 });
 addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 addEventListener('resize', () => { const n = sel, w = innerWidth; Graph.inset(n && w <= 1080 && w > 620 ? 390 : 0, n && w <= 620 ? innerHeight * .58 : 0); });
-addEventListener('claude:export', e => e.detail.setRows('#tree', [...N.values()].map(n => ({Type: KIND[n.kind] || 'Note', Titre: n.title, Rangement: trail(n).join(' / '), Contenu: n.body || ''}))));
 
 icons(document); setRings();
-let back = null; const hot = window.claude?.hot; const boot = d => back = d?.sel || null;
-hot?.ready ? hot.ready(boot) : boot(hot?.data);
-Store.open(() => { refresh(); if (back && N.has(back)) { const b = back; back = null; requestAnimationFrame(() => open(b)); } }, (m, bad) => { $('#state').textContent = m; $('#state').classList.toggle('bad', !!bad); });
-}
+return {
+  $, esc, ic, dialog, toast, N, under, isBox, flush, refresh, render, fold(ids) { ids.forEach(i => shut.add(i)); pref('shut', [...shut]); refresh(); }, shut: () => { open(null); setLinking(false); if ($('#dlg').open) $('#dlg').close(); },
+  start: uid => Store.open(uid, refresh, (m, bad) => { $('#state').textContent = m; $('#state').classList.toggle('bad', !!bad); }).then(r => { Graph.fit(); return r; })
+};
+})();

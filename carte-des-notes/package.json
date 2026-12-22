@@ -1,0 +1,1 @@
+{"name":"le-cerveau","private":true,"type":"module","dependencies":{"@anthropic-ai/sdk":"latest","fflate":"^0.8.2","unpdf":"latest","zod":"^4"},"devDependencies":{"@netlify/functions":"latest"}}
