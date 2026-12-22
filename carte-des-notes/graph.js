@@ -1,247 +1,340 @@
-// La carte : simulation de forces (d3) + dessin sur canvas.
+// Le cerveau : des milliers de particules en 3D (WebGL2), et les noms par-dessus (canvas 2D).
+// Repère : x = avant du cerveau, y = haut, z = vers la personne qui regarde.
 const Graph = (() => {
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
-  const cv = document.getElementById('map'), cx = cv.getContext('2d');
+  const cv = document.getElementById('map'), cx = cv.getContext('2d'), sky = document.getElementById('sky');
+  const COUNT = Math.min(screen.width, innerWidth) < 700 ? 20000 : 45000;
   let W = 1, H = 1, dpr = 1;
-  let nodes = [], links = [], byId = new Map(), adj = new Map();
-  const cam = {x: 0, y: 0, k: .8}, to = {x: 0, y: 0, k: .8};
-  let auto = true, hover = null, sel = null, focus = null, linking = false, rubber = null, dropOn = null;
-  let on = {}, waves = [];
-  const inset = {r: 0, b: 0};
+  let nodes = [], links = [], byId = new Map(), adj = new Map(), sig = '';
+  let hover = null, sel = null, focus = null, linking = false, rubber = null, dropOn = null, drag = null, on = {}, mouse = [-999, -999];
+  const inset = {r: 0, b: 0, cr: 0, cb: 0};
+  const HOME = {yaw: -.32, pitch: .16, z: 1, x: 0, y: -.06, w: 0};
+  const cam = {...HOME}, to = {...HOME};           // z : zoom ; x, y, w : point regardé
+  let swayT = 0, sway = 0, last = 0, start = performance.now(), waves = [];
 
-  const linkF = d3.forceLink([]).id(n => n.id)
-    .distance(l => l.box ? 95 : 150).strength(l => l.box ? .1 : .28 / Math.sqrt(Math.min(l.source.deg, l.target.deg) || 1));
-  const sim = d3.forceSimulation([])
-    .force('link', linkF)
-    .force('charge', d3.forceManyBody().strength(n => n.box ? -500 : -900).distanceMax(900))
-    .force('x', d3.forceX().strength(.055)).force('y', d3.forceY().strength(.075))
-    .force('hit', d3.forceCollide(n => n.r + 48).strength(.8))
-    .alphaDecay(.018).velocityDecay(.38).stop();
-  const heat = a => sim.alpha(Math.max(sim.alpha(), a));
-
-  const spring = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-6 * t) * Math.cos(9 * t);
   const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - (1 - t) ** 3;
+  const spring = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-6 * t) * Math.cos(9 * t);
+  const rng = s => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const hash = s => { let h = 9; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 387420489); return h ^ h >>> 9; };
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+
+  /* ---------- Forme du cerveau ---------- */
+  // home : x y z + éclat ; seed : hasard
+  const home = new Float32Array(COUNT * 4), seed = new Float32Array(COUNT), own = new Float32Array(COUNT * 2);
+  {
+    const R = rng(7), dir = () => { const z = R() * 2 - 1, a = R() * 6.2832, r = Math.sqrt(1 - z * z); return [r * Math.cos(a), r * Math.sin(a), z]; };
+    const fold = (x, y, z) => { const g = Math.sin(7.5 * x + 2.3 * Math.sin(4.2 * y + 1.3) + 1.7 * Math.sin(5.1 * z)) + Math.sin(8.2 * y + 2.4 * Math.sin(4.7 * x + .7) + 1.6 * Math.sin(4 * z + 2)) + .6 * Math.sin(9 * z + 2 * Math.sin(5 * x)); return Math.exp(-((g / .55) ** 2)); };
+    for (let i = 0; i < COUNT; i++) {
+      let p, b = 1;
+      for (;;) {
+        const k = R(), u = dir();
+        if (k < .05) { const t = R(), r = .115 - .035 * t, a = R() * 6.28; p = [-.2 - .16 * t + r * Math.cos(a), -.42 - .5 * t, r * Math.sin(a)]; b = .55; break; }
+        if (k < .17) { p = [-.6 + .33 * u[0], -.5 + .2 * u[1], .4 * u[2]]; const s = Math.abs(Math.sin(p[1] * 46 + p[0] * 9)); if (R() > s * s + .08) continue; b = .75; break; }
+        const inner = k > .9, temporal = k < .3;
+        if (temporal) { const s = R() < .5 ? -1 : 1; p = [.12 + .52 * u[0], -.36 + .2 * u[1] + .05 * u[0], s * .4 + .2 * u[2]]; }
+        else { p = [u[0], u[1] * (u[1] > 0 ? .72 : .36), u[2] * .62]; p[1] -= .1 * Math.max(0, -u[0]) ** 2; p[2] *= 1 - .22 * Math.max(0, u[0]) ** 2;
+          const gap = Math.exp(-((p[2] / .055) ** 2)); if (gap > .35 && R() < gap) continue; p[1] -= u[1] > 0 ? gap * .16 : 0; }
+        if (inner) { const r = Math.cbrt(R()) * .92; p = p.map(v => v * r); b = .3; break; }
+        const s = fold(...p); if (R() < s * .97) continue;
+        const f = 1 - .07 * s + (R() - .5) * .018; p = p.map(v => v * f); b = (1.2 - 1.05 * s) * (!temporal && u[1] < -.25 ? .4 : 1); break;
+      }
+      home.set([...p, b], i * 4); seed[i] = R();
+    }
+  }
+  // Garde un point à l'intérieur du cerveau.
+  function hold(n) {
+    const sy = n.ty > 0 ? .72 : .4, q = Math.hypot(n.tx, n.ty / sy, n.tz / .6), max = n.box ? .7 : .86;
+    if (q > max) { const f = max / q; n.tx *= f; n.ty *= f; n.tz *= f; }
+  }
+
+  /* ---------- Place de chaque note ---------- */
+  function layout(fresh) {
+    const l = nodes.filter(n => !n.dying), N = l.length; if (!N) return;
+    const s = Math.min(.46, 1.9 / Math.sqrt(N)), it = Math.max(24, Math.min(260, 5e6 / (N * N) | 0));
+    for (let i = 0; i < it; i++) {
+      const temp = (fresh ? .09 : .045) * (1 - i / it) + .001;
+      for (const n of l) n.ax = n.ay = n.az = 0;
+      for (let a = 0; a < N; a++) for (let b = a + 1; b < N; b++) {
+        const p = l[a], q = l[b]; let x = p.tx - q.tx, y = p.ty - q.ty, z = (p.tz - q.tz) * .3; const d2 = x * x + y * y + z * z + 1e-5;
+        if (d2 > s * s * 4.5) continue; const f = s * s / d2 * .16; x *= f; y *= f * 1.15; z *= f;
+        p.ax += x; p.ay += y; p.az += z; q.ax -= x; q.ay -= y; q.az -= z;
+      }
+      for (const {source: p, target: q, box} of links) {
+        const x = q.tx - p.tx, y = q.ty - p.ty, z = q.tz - p.tz, d = Math.hypot(x, y, z) || .01, f = (box ? .16 : .035) * Math.max(0, d - s * .55) / d;
+        p.ax += x * f; p.ay += y * f; p.az += z * f; q.ax -= x * f; q.ay -= y * f; q.az -= z * f;
+      }
+      for (const n of l) { const d = Math.hypot(n.ax, n.ay, n.az) || 1, m = Math.min(d, temp) / d; n.tx += n.ax * m; n.ty += n.ay * m; n.tz += n.az * m; hold(n); }
+    }
+    // Chaque particule prend la couleur de la note la plus proche.
+    const reach = s * .85, r2 = reach * reach;
+    for (let i = 0; i < COUNT; i++) {
+      let best = 0, bd = 9; const x = home[i * 4], y = home[i * 4 + 1], z = home[i * 4 + 2];
+      for (const n of l) { const a = x - n.tx, b = y - n.ty, c = (z - n.tz) * .62, d = a * a + b * b + c * c; if (d < bd) { bd = d; best = n.i; } }
+      own[i * 2] = best; own[i * 2 + 1] = Math.exp(-bd / r2 * 1.3);
+    }
+  }
 
   function wrap(s) {
-    const out = ['']; 
-    for (const w of s.split(/\s+/)) {
-      const cur = out[out.length - 1];
-      if (cur && (cur + ' ' + w).length > 19) out.push(w); else out[out.length - 1] = cur ? cur + ' ' + w : w;
-    }
+    const out = [''];
+    for (const w of s.split(/\s+/)) { const cur = out[out.length - 1]; if (cur && (cur + ' ' + w).length > 19) out.push(w); else out[out.length - 1] = cur ? cur + ' ' + w : w; }
     return out.length > 3 ? [out[0], out[1], out[2].slice(0, 16) + '…'] : out.map(l => l.length > 24 ? l.slice(0, 23) + '…' : l);
   }
 
   // items: {id,title,color,box,parent}  edges: {a,b,box}
   function sync(items, edges) {
-    if (W === 1) measure();
-    const now = performance.now(), seen = new Set(), first = !nodes.length;
-    let changed = false, fresh = 0;
+    const now = performance.now(), seen = new Set(), first = !nodes.length, sg = items.map(i => i.id + i.parent).join() + '|' + edges.map(e => e.a + e.b).join();
+    let k = 0;
     for (const it of items) {
-      seen.add(it.id);
-      let n = byId.get(it.id);
+      seen.add(it.id); let n = byId.get(it.id);
       if (!n || n.dying) {
-        const near = byId.get(it.parent) || byId.get(edges.find(e => e.a === it.id)?.b) || byId.get(edges.find(e => e.b === it.id)?.a);
-        const a = nodes.length * 2.4, d = first ? 40 + 26 * Math.sqrt(nodes.length) * 1.5 : 90;
-        const x = (near ? near.x : 0) + Math.cos(a) * d, y = (near ? near.y : 0) + Math.sin(a) * d;
         if (n) nodes.splice(nodes.indexOf(n), 1);
-        n = {id: it.id, x, y, glow: 1, ph: Math.random() * 6.3, born: now + (first ? Math.min(fresh * 70, 1600) : 0), from: first ? null : near || null, r: 10, rr: 10};
-        fresh++; nodes.push(n); byId.set(it.id, n); changed = true;
-        if (!first) waves.push({n, t: now + 150});
+        const R = rng(hash(it.id)), near = byId.get(it.parent), a = R() * 6.28, d = near ? .22 : .5;
+        n = {id: it.id, tx: (near?.tx || 0) + Math.cos(a) * d, ty: (near?.ty || 0) + Math.sin(a) * d * .7, tz: (near?.tz || 0) + (R() - .5) * .7, glow: 1, ph: R() * 6.3, lab: 0, born: first ? Math.max(now, start + 1100) + Math.min(k * 70, 1800) : now + 100};
+        k++; nodes.push(n); byId.set(it.id, n); if (!first) wave(n, 250);
       }
       if (n.title !== it.title) { n.title = it.title; n.lines = wrap(it.title); }
-      n.color = it.color; n.box = it.box; n.deg = 0; n.kids = 0;
+      n.color = it.color; n.rgb = rgb(it.color); n.box = it.box; n.deg = n.kids = 0;
     }
-    for (const n of nodes) if (!seen.has(n.id) && !n.dying) { n.dying = now; changed = true; }
-    const old = new Map(links.map(l => [l.key, l]));
-    adj = new Map(items.map(i => [i.id, new Set()]));
-    const next = [];
+    for (const n of nodes) if (!seen.has(n.id) && !n.dying) n.dying = now;
+    const old = new Map(links.map(l => [l.key, l])); links = []; adj = new Map(items.map(i => [i.id, new Set()]));
     for (const e of edges) {
-      const s = byId.get(e.a), t = byId.get(e.b);
-      if (!s || !t) continue;
-      const key = (e.box ? 'b' : 'l') + [e.a, e.b].sort().join('~');
-      next.push(old.get(key) || (changed = true, {key, box: e.box, source: s, target: t, born: now + 250}));
-      const l = next[next.length - 1]; l.source = s; l.target = t;
-      if (e.box) s.kids++; else { s.deg++; t.deg++; }
+      const s = byId.get(e.a), t = byId.get(e.b); if (!s || !t) continue;
+      const key = (e.box ? 'b' : 'l') + [e.a, e.b].sort().join('~'), l = old.get(key) || {key, box: e.box, born: now + 200};
+      l.source = s; l.target = t; links.push(l); if (e.box) s.kids++; else { s.deg++; t.deg++; }
       adj.get(e.a).add(e.b); adj.get(e.b).add(e.a);
     }
-    if (next.length !== links.length) changed = true;
-    links = next;
-    for (const n of nodes) n.r = n.box ? Math.min(20 + 3 * Math.sqrt(n.kids), 34) : Math.min(10 + 6 * Math.sqrt(n.deg), 42);
-    if (changed) {
-      sim.nodes(nodes.filter(n => !n.dying)); linkF.links(links);
-      if (first && nodes.length) { sim.alpha(1); for (let i = 0; i < 140; i++) sim.tick(); auto = true; snap(); }
-      heat(first ? .25 : .45);
+    for (const n of nodes) n.r = n.box ? Math.min(.062 + .006 * Math.sqrt(n.kids), .09) : Math.min(.026 + .011 * Math.sqrt(n.deg), .08);
+    if (sg !== sig) {
+      sig = sg; index(); layout(first);
+      if (first) for (const n of nodes) { n.x = n.tx; n.y = n.ty; n.z = n.tz; }
+      else for (const n of nodes) if (n.x === undefined) { const p = nodes.find(m => adj.get(n.id)?.has(m.id) && m.x !== undefined) || n; n.x = p.x ?? n.tx; n.y = p.y ?? n.ty; n.z = p.z ?? n.tz; }
+      GPU?.build();
     }
   }
+  const index = () => nodes.forEach((n, i) => n.i = i);
+  function wave(n, wait = 0) { waves.push({n, t: performance.now() + wait}); if (waves.length > 4) waves.shift(); }
 
-  function box(list) {
-    let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
-    for (const n of list) { const w = Math.max(n.r, 62); a = Math.min(a, n.x - w); c = Math.max(c, n.x + w); b = Math.min(b, n.y - n.r); d = Math.max(d, n.y + n.r + 48); }
-    return [a, b, c, d];
+  /* ---------- Caméra ---------- */
+  let cy = 1, sy = 0, cp = 1, sp = 0, F = 1, ox = 0, oy = 0; const D = 3.4;
+  function aimCam() {
+    const y = cam.yaw + sway, p = cam.pitch; cy = Math.cos(y); sy = Math.sin(y); cp = Math.cos(p); sp = Math.sin(p);
+    const w = Math.max(W - inset.cr, 120), h = Math.max(H - inset.cb, 120), pad = inset.cb > 10 ? 0 : 60;
+    F = Math.min(w / 2.12, (h - pad) / 1.72) * D * cam.z * .93; ox = w / 2; oy = (h - pad) / 2 + 4;
   }
-  function aim(list) {
-    if (!list.length) return;
-    const [a, b, c, d] = box(list), w = Math.max(W - inset.r, 120), h = Math.max(H - inset.b, 120);
-    const top = 34, bot = inset.b ? 20 : 78;
-    to.k = Math.max(.12, Math.min(1.25, (w - 32) / (c - a), (h - top - bot) / (d - b)));
-    to.x = (a + c) / 2 + inset.r / 2 / to.k; to.y = (b + d) / 2 + (inset.b / 2 + (bot - top) / 2) / to.k;
+  function proj(x, y, z) {
+    x -= cam.x; y -= cam.y; z -= cam.w;
+    const a = cy * x + sy * z, c = -sy * x + cy * z, b = cp * y - sp * c, d = sp * y + cp * c, q = F / Math.max(.25, D - d);
+    return [ox + a * q, oy - b * q, d, q];
   }
-  const live = () => nodes.filter(n => !n.dying);
-  const fit = () => { auto = true; aim(live()); };
-  const snap = () => { aim(live()); Object.assign(cam, to); };
-  function zoom(f, sx = W / 2, sy = H / 2) {
-    auto = false;
-    const k = Math.max(.1, Math.min(3.5, to.k * f)), wx = to.x + (sx - W / 2) / to.k, wy = to.y + (sy - H / 2) / to.k;
-    to.k = k; to.x = wx - (sx - W / 2) / k; to.y = wy - (sy - H / 2) / k;
+  function unproj(sx, sY, d) {
+    const q = F / Math.max(.25, D - d), a = (sx - ox) / q, b = (oy - sY) / q, y = cp * b + sp * d, c = -sp * b + cp * d;
+    return [cy * a - sy * c + cam.x, y + cam.y, sy * a + cy * c + cam.w];
   }
+  const fit = () => { Object.assign(to, HOME); to.yaw += Math.round((cam.yaw - HOME.yaw) / 6.2832) * 6.2832; };
+  function zoom(f) { to.z = Math.max(.45, Math.min(6, to.z * f)); if (hover && f > 1) { to.x += (hover.x - to.x) * .25; to.y += (hover.y - to.y) * .25; to.w += (hover.z - to.w) * .25; } }
   function reveal(id) {
     const n = byId.get(id); if (!n) return;
-    auto = false; to.k = Math.max(to.k, .75); to.x = n.x + inset.r / 2 / to.k; to.y = n.y + inset.b / 2 / to.k;
+    let y = Math.atan2(-n.tx * .45, n.tz || .001); y += Math.round((cam.yaw - y) / 6.2832) * 6.2832;
+    Object.assign(to, {yaw: y, pitch: Math.max(-.35, Math.min(.5, n.ty * .5)), z: Math.max(to.z, 1.75), x: n.tx * .85, y: n.ty * .9, w: n.tz * .5}); wave(n);
   }
 
   function lit() {
     const h = rubber?.a || hover;
     if (h) return new Set([h.id, ...(adj.get(h.id) || [])]);
     if (focus) return focus;
-    if (sel) return new Set([sel, ...(adj.get(sel) || [])]);
-    return null;
+    return sel ? new Set([sel, ...(adj.get(sel) || [])]) : null;
   }
 
-  function draw(now) {
-    const still = calm.matches;
-    if (sim.alpha() > .003) { sim.tick(); if (still) while (sim.alpha() > .02) sim.tick(); }
-    if (auto) aim(live());
-    const f = still ? 1 : .13;
-    for (const p of ['x', 'y', 'k']) cam[p] += (to[p] - cam[p]) * f;
-    const {k} = cam, L = lit(), hot = rubber?.a?.id || hover?.id || sel, sway = still || nodes.length > 300 ? 0 : 2.2;
-
-    for (const n of nodes) {
-      const t = still ? 1 : (now - n.born) / 800;
-      n.s = n.dying ? 1 - ease((now - n.dying) / (still ? 1 : 320)) : spring(t);
-      let x = n.x, y = n.y;
-      if (n.from && t < 1) { const e = ease(t); x = n.from.x + (x - n.from.x) * e; y = n.from.y + (y - n.from.y) * e; }
-      if (n !== drag?.n) { x += Math.sin(now / 1900 + n.ph) * sway; y += Math.cos(now / 2300 + n.ph * 1.7) * sway; }
-      n.sx = (x - cam.x) * k + W / 2; n.sy = (y - cam.y) * k + H / 2;
-      n.rr += (n.r * (n === hover || n.id === sel ? 1.12 : 1) * (n === dropOn ? 1.35 : 1) - n.rr) * (still ? 1 : .2);
-      n.glow += ((!L || L.has(n.id) ? 1 : .16) - n.glow) * (still ? 1 : .14);
+  /* ---------- Particules sur la carte graphique ---------- */
+  const GPU = (() => {
+    const gl = sky.getContext('webgl2', {alpha: false, antialias: false, powerPreference: 'high-performance'}); if (!gl) return null;
+    const HEAD = `#version 300 es
+precision highp float;
+uniform sampler2D T; uniform vec4 V,R,C; uniform vec3 M; uniform float t,dpr,form,still; uniform vec4 Wv[4]; uniform float hot,dim;
+out vec4 col;
+vec4 nd(float i,int r){return texelFetch(T,ivec2(int(i+.5),r),0);}
+vec3 view(vec3 p){p-=C.xyz;float a=R.x*p.x+R.y*p.z,c=-R.y*p.x+R.x*p.z;return vec3(a,R.z*p.y-R.w*c,R.w*p.y+R.z*c);}
+void put(vec3 v,float size){float q=V.z/max(.25,${D}-v.z);vec2 s=vec2(V.w+v.x*q,C.w-v.y*q);gl_Position=vec4(s.x/V.x*2.-1.,1.-s.y/V.y*2.,0,1);gl_PointSize=clamp(size*q,.9,90.)*dpr;}
+vec2 scr(vec3 v){float q=V.z/max(.25,${D}-v.z);return vec2(V.w+v.x*q,C.w-v.y*q);}
+float wave(vec3 p){float s=0.;for(int i=0;i<4;i++){float a=Wv[i].w;if(a<0.||a>1.)continue;float d=distance(p,Wv[i].xyz)-a*1.7;s+=exp(-d*d*90.)*(1.-a);}return s;}
+`;
+    const FRAG = `#version 300 es
+precision mediump float; in vec4 col; out vec4 o;
+void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;float a=1.-d;o=vec4(col.rgb*col.a*mix(a*a,smoothstep(0.,.5,a),step(0.,col.a)*.6),1.);}`;
+    const SRC = {
+      brain: HEAD + `layout(location=0) in vec4 h;layout(location=1) in float s;layout(location=2) in vec2 w;
+void main(){vec3 p=h.xyz;
+ float k=clamp((form*1.6-s*.6),0.,1.);k=1.-pow(1.-k,3.);float an=(1.-k)*(2.+3.*s);
+ vec3 far=normalize(p+vec3(sin(s*91.),cos(s*57.),sin(s*133.)))*(2.2+2.*fract(s*17.));far.xz=mat2(cos(an),sin(an),-sin(an),cos(an))*far.xz;p=mix(far,p,k);
+ p+=still*.007*vec3(sin(t*.9+s*80.),cos(t*.8+s*120.),sin(t*.7+s*200.));
+ float wv=wave(p);p*=1.+wv*.07;
+ vec3 v=view(p);vec2 q=scr(v);vec2 dm=q-M.xy;float md=length(dm);float push=exp(-md*md/2600.)*M.z*smoothstep(-.3,.4,v.z);v.xy+=vec2(dm.x,-dm.y)/max(md,1.)*push*.05;
+ vec4 c=nd(w.x,1),z=nd(w.x,0);float on=w.y*clamp(z.w,0.,1.);
+ float dp=smoothstep(-.75,.6,v.z);float tw=.82+.18*sin(t*1.7+s*300.)*still;
+ vec3 base=mix(vec3(.50,.47,.62),vec3(.78,.76,.86),s);vec3 cc=mix(base*.62,c.rgb*1.15,smoothstep(.08,.62,on));
+ float g=mix(dim,c.a,smoothstep(.08,.5,on));
+ col=vec4(cc+wv*.8,(h.w*(.07+1.15*dp*dp)*(.62+.6*on)*tw*g+wv*.5+push*.25)*mix(.35,1.,k));
+ put(v,(.0052+.0046*s)*(1.+wv*.9));}`,
+      core: HEAD + `layout(location=0) in vec4 o;layout(location=1) in float i;
+void main(){vec4 a=nd(i,0),c=nd(i,1),b=nd(i,2);float s=o.w;vec3 d=o.xyz;float w=t*(.25+.5*fract(s*7.))*still;
+ vec3 p;float sz;float al;
+ if(s<0.){p=a.xyz;sz=b.x*(b.y>.5?2.1:3.4);al=b.y>.5?.20:.5;}
+ else if(b.y>.5){float r=b.x*(.93+.14*fract(s*31.));float an=s*6.2832+t*.35*still;vec3 e=vec3(cos(an),sin(an),0.);float ti=b.z+floor(fract(s*13.)*2.)*1.3;e=vec3(e.x,e.y*cos(ti*.4),e.y*sin(ti*.4));p=a.xyz+e*r*a.w;sz=.0125;al=.8;}
+ else{float cw=cos(w),sw=sin(w);d.xz=mat2(cw,sw,-sw,cw)*d.xz;p=a.xyz+d*b.x*1.15*a.w;sz=.008+.006*fract(s*11.);al=.6;}
+ vec3 v=view(p);float dp=.35+.65*smoothstep(-.6,.35,v.z);
+ col=vec4(mix(c.rgb,vec3(1),s<0.?.0:.22*fract(s*5.)),al*c.a*dp*clamp(a.w,0.,1.)*(1.+b.w*.5));put(v,sz*max(a.w,0.));}`,
+      flow: HEAD + `layout(location=0) in vec4 l;layout(location=1) in vec2 e;
+void main(){vec4 a=nd(l.x,0),b=nd(l.y,0),ca=nd(l.x,1),cb=nd(l.y,1);bool box=e.y>.5;
+ float u=fract(l.z+t*(box?.02:.045)*still);float grow=clamp((t-e.x)/.9,0.,1.);
+ bool h=abs(l.x-hot)<.5||abs(l.y-hot)<.5;if(h&&still>.5)u=fract(l.z+t*.16*(abs(l.y-hot)<.5?-1.:1.));
+ vec3 m=(a.xyz+b.xyz)*.5;m*=1.+.16/max(.35,length(m));vec3 p=mix(mix(a.xyz,m,u),mix(m,b.xyz,u),u);p+=.008*vec3(sin(l.w*90.),cos(l.w*70.),sin(l.w*50.));
+ vec3 v=view(p);float g=min(ca.a,cb.a)*(.3+.7*smoothstep(-.6,.4,v.z));
+ col=vec4(mix(ca.rgb,cb.rgb,u)*.6+.4,step(u,grow)*min(clamp(a.w,0.,1.),clamp(b.w,0.,1.))*g*(h?1.3:box?.55:1.5));put(v,h?.016:box?.009:.0135);}`
+    };
+    let P = {}, B = {}, tex, nCore = 0, nFlow = 0, data = new Float32Array(12);
+    const UN = ['T', 'V', 'R', 'C', 'M', 't', 'dpr', 'form', 'still', 'Wv', 'hot', 'dim'];
+    function init() {
+      P = {}; for (const k in SRC) {
+        const p = gl.createProgram(); for (const [ty, s] of [[gl.VERTEX_SHADER, SRC[k]], [gl.FRAGMENT_SHADER, FRAG]]) { const h = gl.createShader(ty); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(k + ' ' + gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
+        gl.linkProgram(p); P[k] = {p, u: Object.fromEntries(UN.map(n => [n, gl.getUniformLocation(p, n)]))};
+      }
+      const vao = list => { const v = gl.createVertexArray(), bs = []; gl.bindVertexArray(v); list.forEach((n, i) => { const b = gl.createBuffer(); bs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); }); return {v, b: bs}; };
+      B = {brain: vao([4, 1, 2]), core: vao([4, 1]), flow: vao([4, 2])};
+      fill(B.brain.b[0], home); fill(B.brain.b[1], seed);
+      tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); build();
     }
-    if (nodes.some(n => n.dying && n.s <= 0)) nodes = nodes.filter(n => { if (n.dying && n.s <= 0) { if (byId.get(n.id) === n) byId.delete(n.id); return false; } return true; });
-
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
-    for (const l of links) {
-      const a = l.source, b = l.target, p = still ? 1 : ease((now - Math.max(l.born, a.born + 200, b.born + 200)) / 600);
-      if (p <= 0) continue;
-      const strong = hot && (a.id === hot || b.id === hot), g = Math.min(a.glow, b.glow);
-      const ex = a.sx + (b.sx - a.sx) * p, ey = a.sy + (b.sy - a.sy) * p;
-      cx.globalAlpha = g * (l.box ? .5 : .8); cx.strokeStyle = strong ? '#c9bcff' : '#7d7d7d';
-      cx.lineWidth = strong && !l.box ? 2 : 1.2; cx.setLineDash(l.box ? [3, 6] : []);
-      if (l.box && !still) cx.lineDashOffset = -now / 90;
-      cx.beginPath(); cx.moveTo(a.sx, a.sy); cx.lineTo(ex, ey); cx.stroke();
-      if (strong && !still && !l.box) {
-        const o = a.id === hot ? [a, b] : [b, a];
-        cx.fillStyle = o[0].color;
-        for (let i = 0; i < 2; i++) { const q = (now / 1500 + i / 2 + a.ph) % 1; cx.globalAlpha = Math.sin(q * Math.PI); cx.beginPath(); cx.arc(o[0].sx + (o[1].sx - o[0].sx) * q, o[0].sy + (o[1].sy - o[0].sy) * q, 3, 0, 7); cx.fill(); }
+    const fill = (b, d) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW); };
+    function build() {
+      fill(B.brain.b[2], own); const R = rng(3), per = Math.max(8, Math.min(150, 16000 / (nodes.length || 1) | 0)), o = [], ix = [];
+      for (const n of nodes) { o.push(0, 0, 0, -1); ix.push(n.i); for (let j = 0; j < per; j++) { const z = R() * 2 - 1, a = R() * 6.28, q = Math.sqrt(1 - z * z), r = Math.pow(R(), .55); o.push(q * Math.cos(a) * r, q * Math.sin(a) * r, z * r, R()); ix.push(n.i); } }
+      nCore = ix.length; fill(B.core.b[0], new Float32Array(o)); fill(B.core.b[1], new Float32Array(ix));
+      const l = [], e = [], pl = Math.max(8, Math.min(34, 24000 / (links.length || 1) | 0));
+      for (const k of links) { const c = k.box ? pl >> 1 : pl; for (let j = 0; j < c; j++) { l.push(k.source.i, k.target.i, j / c, R()); e.push((k.born - start) / 1000, k.box ? 1 : 0); } }
+      nFlow = l.length / 4; fill(B.flow.b[0], new Float32Array(l)); fill(B.flow.b[1], new Float32Array(e));
+    }
+    function draw(now, L) {
+      const N = Math.max(nodes.length, 1), hotN = byId.get(rubber?.a?.id || hover?.id || sel); if (data.length !== N * 12) data = new Float32Array(N * 12);
+      for (const n of nodes) { data.set([n.dx, n.dy, n.dz, n.s], n.i * 4); data.set([...n.rgb, n.glow], (N + n.i) * 4); data.set([n.r * n.big, n.box ? 1 : 0, n.ph, n === hotN ? 1 : 0], (2 * N + n.i) * 4); }
+      gl.viewport(0, 0, sky.width, sky.height); gl.clearColor(.067, .063, .078, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 3, 0, gl.RGBA, gl.FLOAT, data);
+      const wv = new Float32Array(16).fill(-1); waves.forEach((w, i) => wv.set([w.n.dx || 0, w.n.dy || 0, w.n.dz || 0, calm.matches ? -1 : (now - w.t) / 1500], i * 4));
+      const T = (now - start) / 1000, form = calm.matches ? 1 : Math.min(1, T0(now) / 2.4);
+      for (const [k, c] of [['brain', COUNT * power | 0], ['flow', nFlow], ['core', nCore]]) {
+        const {p, u} = P[k]; gl.useProgram(p); gl.uniform1i(u.T, 0); gl.uniform4f(u.V, W, H, F, ox); gl.uniform4f(u.R, cy, sy, cp, sp); gl.uniform4f(u.C, cam.x, cam.y, cam.w, oy);
+        gl.uniform3f(u.M, mouse[0], mouse[1], drag ? 0 : 1); gl.uniform1f(u.t, T); gl.uniform1f(u.dpr, dpr); gl.uniform1f(u.form, form); gl.uniform1f(u.still, calm.matches ? 0 : 1); gl.uniform4fv(u.Wv, wv); gl.uniform1f(u.hot, hotN ? hotN.i : -9); gl.uniform1f(u.dim, dimmed);
+        gl.bindVertexArray(B[k].v); if (c) gl.drawArrays(gl.POINTS, 0, c);
       }
     }
-    cx.setLineDash([]);
-    waves = waves.filter(w => { const t = (now - w.t) / 900; if (t >= 1 || still) return false; if (t > 0) { cx.globalAlpha = (1 - t) * .7; cx.strokeStyle = w.n.color; cx.lineWidth = 2; cx.beginPath(); cx.arc(w.n.sx, w.n.sy, (w.n.r + ease(t) * 60) * k, 0, 7); cx.stroke(); } return true; });
-    if (rubber) {
-      cx.globalAlpha = 1; cx.strokeStyle = '#a68bff'; cx.lineWidth = 2.5; cx.setLineDash([7, 6]); cx.lineDashOffset = -now / 40;
-      cx.beginPath(); cx.moveTo(rubber.a.sx, rubber.a.sy); cx.lineTo(rubber.b ? rubber.b.sx : rubber.x, rubber.b ? rubber.b.sy : rubber.y); cx.stroke(); cx.setLineDash([]);
+    try { init(); } catch (e) { console.warn(e); return null; }
+    let dead = false; sky.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; }); sky.addEventListener('webglcontextrestored', () => { init(); dead = false; });
+    return {build: () => dead || build(), draw: (a, b) => dead || draw(a, b)};
+  })();
+  // Appareil lent : on dessine moins de particules (leur ordre est aléatoire, la forme reste entière).
+  let power = 1, slow = 0;
+  let formAt = start, dimmed = 1; const T0 = now => (now - formAt) / 1000;
+
+  /* ---------- Chaque image ---------- */
+  function frame(now) {
+    const still = calm.matches, dt = Math.min(50, now - last || 16); last = now; const f = still ? 1 : 1 - Math.exp(-dt / 170);
+    if (!hover && !drag && !linking && !still) swayT += dt; const amp = sel ? .07 : .3; sway += ((still ? 0 : Math.sin(swayT / 5200) * amp) - sway) * f;
+    for (const k in cam) cam[k] += (to[k] - cam[k]) * f; inset.cr += (inset.r - inset.cr) * f; inset.cb += (inset.b - inset.cb) * f; aimCam();
+    slow = document.hidden ? 0 : slow * .97 + dt * .03; if (slow > 38 && power > .3 && now - start > 4000) { power *= .7; slow = 16; }
+    const L = lit(); dimmed += ((L ? .3 : 1) - dimmed) * f; waves = waves.filter(w => now - w.t < 1500);
+
+    let gone = false;
+    for (const n of nodes) {
+      n.s = n.dying ? 1 - ease((now - n.dying) / (still ? 1 : 350)) : still ? 1 : spring((now - n.born) / 900); if (n.dying && n.s <= 0) gone = true;
+      const h = n === drag?.n && n.held, g = h ? .6 : f * .6; const [a, b, c] = h || [n.tx, n.ty, n.tz]; n.x += (a - n.x) * g; n.y += (b - n.y) * g; n.z += (c - n.z) * g;
+      const w = still ? 0 : .006; n.dx = n.x + Math.sin(now / 1900 + n.ph) * w; n.dy = n.y + Math.cos(now / 2300 + n.ph * 1.7) * w; n.dz = n.z;
+      n.big = (n.big ?? 1) + ((n === dropOn ? 1.6 : n === hover || n.id === sel || n === rubber?.b ? 1.3 : 1) - (n.big ?? 1)) * f * 1.3;
+      n.glow += ((!L || L.has(n.id) ? 1 : .2) - n.glow) * f;
+      const p = proj(n.dx, n.dy, n.dz); n.sx = p[0]; n.sy = p[1]; n.d = p[2]; n.pr = n.r * n.big * p[3];
     }
-    const fs = Math.max(11, Math.min(17, 14.5 * k)), showAll = Math.min(1, Math.max(0, (k - .3) / .15));
+    if (gone) { nodes = nodes.filter(n => { if (n.dying && n.s <= 0) { if (byId.get(n.id) === n) byId.delete(n.id); return false; } return true; }); index(); layout(false); GPU?.build(); }
+    GPU?.draw(now, L);
+
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    if (!GPU) plain();
+    if (rubber) { cx.strokeStyle = '#d6caff'; cx.lineWidth = 2.5; cx.setLineDash([2, 7]); cx.lineCap = 'round'; cx.lineDashOffset = -now / 40; cx.beginPath(); cx.moveTo(rubber.a.sx, rubber.a.sy); cx.lineTo(rubber.b ? rubber.b.sx : rubber.x, rubber.b ? rubber.b.sy : rubber.y); cx.stroke(); cx.setLineDash([]); }
+    names(L, f); requestAnimationFrame(frame);
+  }
+  // Une étiquette qui en recouvrirait une plus importante passe au-dessus, sinon s'efface ; elle revient en tournant ou en zoomant.
+  function names(L, f) {
+    const small = W < 620, fs = small ? 12 : Math.min(17, 13.5 * Math.sqrt(cam.z)), put = [];
+    const rank = n => (n === hover || n === rubber?.b ? 1e4 : 0) + (n.id === sel ? 5e3 : 0) + (L?.has(n.id) ? 1e3 : 0) + (n.shown ? 3 : 0) + (n.box ? 5 : Math.min(n.deg, 9)) + n.d * 14;
     cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.lineJoin = 'round';
-    for (const n of nodes) {
-      if (n.s <= 0) continue;
-      const r = Math.max(2.5, n.rr * k) * n.s;
-      cx.globalAlpha = n.glow; 
-      if (n.id === sel || n === rubber?.b) { cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(n.sx, n.sy, r + 5, 0, 7); cx.stroke(); }
-      cx.beginPath(); cx.arc(n.sx, n.sy, r, 0, 7);
-      if (n.box) { cx.fillStyle = '#1e1e1e'; cx.fill(); cx.globalAlpha = n.glow * .22; cx.fillStyle = n.color; cx.fill(); cx.globalAlpha = n.glow; cx.strokeStyle = n.color; cx.lineWidth = Math.max(1.5, 3.5 * k); cx.stroke(); }
-      else { cx.fillStyle = n.color; cx.fill(); }
-    }
-    // Une étiquette qui en recouvrirait une plus importante s'efface ; elle revient en zoomant.
-    const rank = n => (n === hover ? 1e4 : 0) + (n.id === sel ? 5e3 : 0) + (L?.has(n.id) ? 1e3 : 0) + (n.shown ? 3 : 0) + (n.box ? 4 : n.deg), put = [];
+    const lh = fs * 1.22;
     for (const n of [...nodes].sort((a, b) => rank(b) - rank(a))) {
-      const w = Math.max(...n.lines.map(s => s.length)) * fs * .235, r = Math.max(2.5, n.rr * k) + 7, h = n.lines.length * fs * 1.25;
-      const spot = up => { const y = up ? n.sy - r - h : n.sy + r, b = [n.sx - w, y + 2, n.sx + w, y + h - 3]; return put.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) ? null : b; };
+      const w = Math.max(...n.lines.map(s => s.length)) * fs * .26, r = n.pr + 6, h = n.lines.length * lh;
+      const spot = up => { const y = up ? n.sy - r - h : n.sy + r, b = [n.sx - w, y + 1, n.sx + w, y + h - 2]; return put.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) ? null : b; };
       let b = spot(n.up); if (!b && (b = spot(!n.up))) { n.up = !n.up; n.lab = 0; }
-      n.shown = !!b; if (b) put.push(b);
-      n.lab = (n.lab ?? 0) + ((n.shown ? 1 : 0) - (n.lab ?? 0)) * (still ? 1 : .15);
-    }
-    for (const n of nodes) {
-      const a = n.glow * n.lab * Math.min(1, Math.max(0, n.s)) * (L?.has(n.id) && L.size < 60 ? 1 : showAll);
+      n.shown = !!b; if (b) put.push(b); n.lab += ((n.shown ? 1 : 0) - n.lab) * f;
+      const top = n === hover || n.id === sel, a = n.lab * Math.max(0, Math.min(1, n.s)) * (top ? 1 : (L && !L.has(n.id) ? .12 : Math.max(.45, Math.min(1, .75 + n.d))));
       if (a < .03) continue;
-      cx.globalAlpha = a; cx.font = `${n.box ? 700 : 500} ${fs}px Inter,system-ui,sans-serif`;
-      const y = n.up ? n.sy - Math.max(2.5, n.rr * k) - 7 - n.lines.length * fs * 1.25 : n.sy + Math.max(2.5, n.rr * k) + 7;
-      cx.strokeStyle = '#1e1e1e'; cx.lineWidth = 4; cx.fillStyle = '#f4f4f4';
-      n.lines.forEach((s, i) => { cx.strokeText(s, n.sx, y + i * fs * 1.25); cx.fillText(s, n.sx, y + i * fs * 1.25); });
+      cx.globalAlpha = a; cx.font = `${n.box ? 700 : 500} ${fs}px Inter,system-ui,sans-serif`; cx.strokeStyle = '#111014'; cx.lineWidth = 4.5; cx.fillStyle = '#fff';
+      const y = n.up ? n.sy - r - h : n.sy + r; n.lines.forEach((s, i) => { cx.strokeText(s, n.sx, y + i * lh); cx.fillText(s, n.sx, y + i * lh); });
     }
     cx.globalAlpha = 1;
-    requestAnimationFrame(draw);
+  }
+  // Sans WebGL2 : version simple, avec moins de particules.
+  function plain() {
+    cx.fillStyle = '#111014'; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < COUNT; i += 7) { const [x, y, d] = proj(home[i * 4], home[i * 4 + 1], home[i * 4 + 2]), n = nodes[own[i * 2]]; cx.globalAlpha = (.25 + .5 * Math.max(0, d)) * home[i * 4 + 3] * (n?.glow ?? 1); cx.fillStyle = n && own[i * 2 + 1] > .25 ? n.color : '#77728a'; cx.fillRect(x, y, 1.8, 1.8); }
+    for (const l of links) { cx.globalAlpha = .4 * Math.min(l.source.glow, l.target.glow); cx.strokeStyle = l.source.color; cx.beginPath(); cx.moveTo(l.source.sx, l.source.sy); cx.lineTo(l.target.sx, l.target.sy); cx.stroke(); }
+    for (const n of nodes) { cx.globalAlpha = n.glow; cx.fillStyle = cx.strokeStyle = n.color; cx.lineWidth = 2; cx.beginPath(); cx.arc(n.sx, n.sy, Math.max(0, n.pr * n.s), 0, 7); n.box ? cx.stroke() : cx.fill(); }
+    cx.globalAlpha = 1;
   }
 
-  // Souris et doigts
-  let drag = null; const fingers = new Map(); let pinch = 0, lastTap = 0;
+  /* ---------- Souris et doigts ---------- */
+  const fingers = new Map(); let pinch = 0, lastTap = 0;
   const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  function at(x, y, pad = 6, skip) {
-    let best = null, bd = 1e9;
-    for (const n of nodes) { if (n.dying || n === skip) continue; const d = Math.hypot(n.sx - x, n.sy - y) - Math.max(n.rr * cam.k, 4); if (d < pad && d < bd) { bd = d; best = n; } }
+  function at(x, y, pad = 7, skip) {
+    let best = null, bs = 1e9;
+    for (const n of nodes) { if (n.dying || n === skip) continue; const d = Math.hypot(n.sx - x, n.sy - y) - Math.max(n.pr, 5); if (d < pad) { const s = Math.max(d, -4) - n.d * 9; if (s < bs) { bs = s; best = n; } } }
     return best;
   }
-  const world = (x, y) => [cam.x + (x - W / 2) / cam.k, cam.y + (y - H / 2) / cam.k];
-  function release() { if (drag?.n) { drag.n.fx = drag.n.fy = null; for (const n of nodes) if (n.box) n.fx = n.fy = null; } drag = null; rubber = null; dropOn = null; }
+  function release() { drag = null; rubber = null; dropOn = null; for (const n of nodes) n.held = null; }
+  function turn(dx, dy) { to.yaw += dx * .0062; to.pitch = Math.max(-1.2, Math.min(1.2, to.pitch + dy * .005)); }
+  cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => {
     const [x, y] = pos(e); cv.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [x, y]);
     if (fingers.size === 2) { release(); const [p, q] = [...fingers.values()]; pinch = Math.hypot(p[0] - q[0], p[1] - q[1]); return; }
-    if (e.button) return;
-    const n = at(x, y, e.pointerType === 'touch' ? 16 : 6);
-    drag = {n, x, y, lx: x, ly: y, moved: false};
+    if (e.button === 1) return; const n = e.button ? null : at(x, y, e.pointerType === 'touch' ? 16 : 7);
+    drag = {n, x, y, lx: x, ly: y, moved: false, pan: e.button === 2};
     if (n && !n.box && (linking || e.shiftKey)) { rubber = {a: n, x, y}; drag.link = true; }
   });
   cv.addEventListener('pointermove', e => {
-    const [x, y] = pos(e);
+    const [x, y] = pos(e); if (e.pointerType !== 'touch') mouse = [x, y];
     if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [x, y]);
-    if (fingers.size === 2) { const [p, q] = [...fingers.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinch) zoom(d / pinch, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); pinch = d; return; }
+    if (fingers.size === 2) { const [p, q] = [...fingers.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinch) zoom(d / pinch); pinch = d; return; }
     if (!drag) { hover = e.pointerType === 'touch' ? null : at(x, y); cv.style.cursor = hover ? (linking ? 'crosshair' : 'pointer') : 'grab'; return; }
-    if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 5) return;
-    if (!drag.moved) { drag.moved = true; auto = false; if (drag.n && !drag.link) for (const n of nodes) if (n.box && n !== drag.n) { n.fx = n.x; n.fy = n.y; } }
+    if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 5) return; drag.moved = true;
     if (drag.link) { rubber.x = x; rubber.y = y; const t = at(x, y, 14, drag.n); rubber.b = t && !t.box ? t : null; }
-    else if (drag.n) {
-      [drag.n.fx, drag.n.fy] = world(x, y); drag.n.x = drag.n.fx; drag.n.y = drag.n.fy; heat(.22);
-      const t = drag.n.box ? null : at(x, y, 4, drag.n); dropOn = t?.box ? t : null;
-    } else { to.x -= (x - drag.lx) / cam.k; to.y -= (y - drag.ly) / cam.k; cam.x = to.x; cam.y = to.y; }
+    else if (drag.pan) { const [a, b, c] = unproj(drag.lx, drag.ly, 0), [p, q, r] = unproj(x, y, 0); to.x += a - p; to.y += b - q; to.w += c - r; }
+    else if (drag.n) { drag.n.held = unproj(x, y, Math.max(drag.n.d, .1)); const t = at(x, y, 12, drag.n); dropOn = t?.box ? t : null; }
+    else turn(x - drag.lx, y - drag.ly);
     drag.lx = x; drag.ly = y;
   });
   function up(e) {
     fingers.delete(e.pointerId); if (fingers.size < 2) pinch = 0;
-    const d = drag, r = rubber, t = dropOn; release();
-    if (!d || e.type === 'pointercancel') return;
+    const d = drag, r = rubber, t = dropOn; release(); if (!d || d.pan || e.type === 'pointercancel') return;
     if (d.link && d.moved) { if (r.b) on.link?.(d.n.id, r.b.id); return; }
-    if (t) { on.move?.(d.n.id, t.id); return; }
-    if (d.moved) { if (d.n) heat(.2); return; }
-    if (d.n) return on.open?.(d.n.id);
-    const now = performance.now();
-    if (now - lastTap < 350) { lastTap = 0; on.create?.(); } else { lastTap = now; on.blank?.(); }
+    if (t) { wave(t); on.move?.(d.n.id, t.id); return; }
+    if (d.moved) return; if (d.n) return on.open?.(d.n.id);
+    const now = performance.now(); if (now - lastTap < 350) { lastTap = 0; on.create?.(); } else { lastTap = now; on.blank?.(); }
   }
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('pointerleave', () => { if (!drag) hover = null; });
-  cv.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = pos(e); zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016) * (e.deltaMode ? 20 : 1)), x, y); }, {passive: false});
-  function measure() { W = cv.clientWidth || 1; H = cv.clientHeight || 1; dpr = Math.min(devicePixelRatio || 1, 2); cv.width = W * dpr; cv.height = H * dpr;
-    const tall = Math.max(.6, Math.min(1.7, H / W)); sim.force('x').strength(.06 * tall); sim.force('y').strength(.06 / tall); }
-  const size = new ResizeObserver(measure);
-  size.observe(cv); requestAnimationFrame(draw);
+  cv.addEventListener('pointerleave', () => { mouse = [-999, -999]; if (!drag) hover = null; });
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0014) * (e.deltaMode ? 20 : 1))); }, {passive: false});
+  function measure() { W = cv.clientWidth || 1; H = cv.clientHeight || 1; dpr = Math.min(devicePixelRatio || 1, 2); for (const c of [cv, sky]) { c.width = W * dpr; c.height = H * dpr; } }
+  const size = new ResizeObserver(measure); size.observe(cv); measure(); requestAnimationFrame(frame);
 
   return {
-    sync, fit, zoom, reveal, on: h => on = h,
-    select: id => sel = id, focus: s => focus = s,
+    sync, fit, zoom, reveal, on: h => on = h, select: id => sel = id, focus: s => focus = s,
     link: v => { linking = v; cv.style.cursor = v ? 'crosshair' : 'grab'; },
     inset: (r, b) => { inset.r = r; inset.b = b; },
-    replay(order) {
-      const now = performance.now(), step = Math.min(260, 9000 / (order.length || 1)), done = new Set();
-      order.forEach((id, i) => { const n = byId.get(id); if (!n) return; n.born = now + 250 + i * step; n.from = [...(adj.get(id) || [])].filter(x => done.has(x)).map(x => byId.get(x))[0] || null; done.add(id); waves.push({n, t: n.born + 100}); });
-      fit(); return order.length * step + 1200;
-    },
-    at: id => { const n = byId.get(id); return n && [n.sx, n.sy]; }
+    replay(order) { const now = performance.now(), step = Math.min(220, 8000 / (order.length || 1)); formAt = now; order.forEach((id, i) => { const n = byId.get(id); if (n) n.born = now + 1500 + i * step; }); fit(); },
+    at: id => { const n = byId.get(id); return n && [n.sx, n.sy]; }, count: COUNT, gpu: !!GPU
   };
 })();

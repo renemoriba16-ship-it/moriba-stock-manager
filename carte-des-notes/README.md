@@ -1,8 +1,8 @@
-# Carte des notes
+# Le cerveau
 
-Carte de notes animée, dans l'esprit de la vue graphe d'Obsidian : matières, dossiers, notes et fichiers.
+Un cerveau 3D de milliers de particules où vivent matières, dossiers, notes et fichiers.
 
-- `graph.js` : la carte (forces d3, dessin sur canvas, souris et doigts)
+- `graph.js` : le cerveau (particules WebGL2, noms sur canvas 2D, souris et doigts)
 - `store.js` : enregistrement (base de l'artifact claude.ai, sinon `localStorage`)
 - `app.js` : menu, note ouverte, ajout, import, recherche, Organiser, export en coffre Obsidian
 

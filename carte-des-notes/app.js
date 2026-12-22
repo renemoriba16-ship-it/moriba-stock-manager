@@ -164,7 +164,7 @@ function panel(force) {
   const n = N.get(sel), p = $('#panel'); if (!n) return;
   if (built !== n.id || force) {
     built = n.id; const box = isBox(n), a = n.asset, src = a && '/_blob/' + encodeURIComponent(a.id);
-    p.innerHTML = `<div class="top"><p id="nPath"></p>${box ? '' : `<button class="ic" id="nLink" aria-label="Relier à une autre note" title="Relier à une autre note">${ic('link')}</button>`}<button class="ic" id="nSee" aria-label="Voir sur la carte" title="Voir sur la carte">${ic('target')}</button><button class="ic danger" id="nDel" aria-label="Supprimer" title="Supprimer">${ic('trash')}</button><button class="ic" id="nX" aria-label="Fermer" title="Fermer">${ic('x')}</button></div>
+    p.innerHTML = `<div class="top"><p id="nPath"></p>${box ? '' : `<button class="ic" id="nLink" aria-label="Relier à une autre note" title="Relier à une autre note">${ic('link')}</button>`}<button class="ic" id="nSee" aria-label="Voir dans le cerveau" title="Voir dans le cerveau">${ic('target')}</button><button class="ic danger" id="nDel" aria-label="Supprimer" title="Supprimer">${ic('trash')}</button><button class="ic" id="nX" aria-label="Fermer" title="Fermer">${ic('x')}</button></div>
       <textarea id="nTitle" rows="1" aria-label="Titre" maxlength="140"></textarea>
       ${a ? (/^image\//.test(a.type) ? `<img class="prev" src="${esc(src)}" alt="">` : '') + `<a class="btn" href="${esc(src)}" target="_blank" rel="noopener">Ouvrir le fichier (${kb(a.size)})</a>` : ''}
       ${box ? `<button class="main" id="nAdd">${ic('plus')}Ajouter dedans</button>` : ''}
@@ -389,7 +389,7 @@ function tidy() {
     <div class="end"><button data-close>Fermer</button>${l.length > 1 ? '<button class="main" id="tAll">Tout accepter</button>' : ''}</div></div>`);
   const out = li => { li.classList.add('go'); li.inert = true; setTimeout(() => { li.remove(); if (!d.querySelector('[data-n]')) d.close(); }, 250); };
   d.querySelector('.list').onclick = e => { const li = e.target.closest('[data-n]'); if (!li) return; const x = l[li.dataset.n]; if (e.target.closest('[data-yes]')) { x.run(); readLinks(); out(li); } else if (e.target.closest('[data-no]')) { no.add(x.key); pref('no', [...no]); badge(); out(li); } };
-  if ($('#tAll')) $('#tAll').onclick = async () => { for (const li of d.querySelectorAll('[data-n]')) { l[li.dataset.n].run(); readLinks(); out(li); await new Promise(r => setTimeout(r, 130)); } Graph.fit(); toast('Ta carte est rangée'); };
+  if ($('#tAll')) $('#tAll').onclick = async () => { for (const li of d.querySelectorAll('[data-n]')) { l[li.dataset.n].run(); readLinks(); out(li); await new Promise(r => setTimeout(r, 130)); } Graph.fit(); toast('Ton cerveau est rangé'); };
 }
 
 /* ---------- Export : un vrai coffre Obsidian en .zip ---------- */
@@ -423,7 +423,7 @@ async function exporter() {
   dialog(`<div class="sec" style="gap:14px"><h2>Exporter vers Obsidian</h2><p style="margin:0">Tu reçois un .zip avec tes dossiers, tes notes en .md, tes liens et tes couleurs.</p><ol style="margin:0;padding-left:1.3em"><li>Dézippe-le dans un nouveau dossier.</li><li>Dans Obsidian, choisis « Ouvrir un dossier comme coffre ».</li><li>Ouvre la vue graphe.</li></ol><p class="mute" id="xMsg">${dl ? 'Préparation…' : 'Le téléchargement n\'est pas disponible dans cette vue. Ouvre la page dans un navigateur, connecté à ton compte.'}</p><div class="end"><button data-close>Fermer</button><button class="main" id="xGo" disabled>Télécharger</button></div></div>`);
   if (!dl) return; const {blob, miss} = await vault(), b = $('#xGo'), m = $('#xMsg'); if (!b) return;
   m.textContent = miss.length ? `Fichiers impossibles à inclure : ${miss.join(', ')}` : `${N.size} éléments, ${kb(blob.size)}`; b.disabled = false;
-  b.onclick = async () => { b.disabled = true; try { await dl.save({filename: 'Carte des notes.zip', data: blob}); $('#dlg').close(); toast('Coffre exporté'); } catch (e) { b.disabled = false; m.textContent = e?.code === 'declined' ? 'Téléchargement annulé.' : 'Le téléchargement a échoué. Réessaie dans un instant.'; } };
+  b.onclick = async () => { b.disabled = true; try { await dl.save({filename: 'Le cerveau.zip', data: blob}); $('#dlg').close(); toast('Coffre exporté'); } catch (e) { b.disabled = false; m.textContent = e?.code === 'declined' ? 'Téléchargement annulé.' : 'Le téléchargement a échoué. Réessaie dans un instant.'; } };
 }
 
 /* ---------- Barre d'outils, clavier ---------- */
