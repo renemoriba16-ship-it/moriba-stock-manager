@@ -93,7 +93,7 @@ const Graph = (() => {
         k++; nodes.push(n); byId.set(it.id, n); if (!first) wave(n, 250);
       }
       if (n.title !== it.title) { n.title = it.title; n.lines = wrap(it.title); }
-      n.color = it.color; n.rgb = rgb(it.color); n.box = it.box; n.deg = n.kids = 0;
+      n.color = it.color; n.rgb = rgb(it.color); n.box = it.box; n.main = it.main; n.deg = n.kids = 0;
     }
     for (const n of nodes) if (!seen.has(n.id) && !n.dying) n.dying = now;
     const old = new Map(links.map(l => [l.key, l])); links = []; adj = new Map(items.map(i => [i.id, new Set()]));
@@ -265,13 +265,16 @@ void main(){vec4 a=nd(l.x,0),b=nd(l.y,0),ca=nd(l.x,1),cb=nd(l.y,1);bool box=e.y>
   // Une étiquette qui en recouvrirait une plus importante passe au-dessus, sinon s'efface ; elle revient en tournant ou en zoomant.
   function names(L, f) {
     const small = W < 620, fs = small ? 12 : Math.min(17, 13.5 * Math.sqrt(cam.z)), put = [];
-    const rank = n => (n === hover || n === rubber?.b ? 1e4 : 0) + (n.id === sel ? 5e3 : 0) + (L?.has(n.id) ? 1e3 : 0) + (n.shown ? 3 : 0) + (n.box ? 5 : Math.min(n.deg, 9)) + n.d * 14;
+    const rank = n => (n === hover || n === rubber?.b ? 1e4 : 0) + (n.id === sel ? 5e3 : 0) + (L?.has(n.id) ? 1e3 : 0) + (n.shown ? 3 : 0) + (n.main ? 40 : n.box ? 5 : Math.min(n.deg, 9)) + n.d * 14;
+    // Vue d'ensemble d'un cerveau bien rempli : seulement les matières et les projets. Les autres noms viennent en zoomant.
+    const wide = nodes.length > 120 && cam.z < 1.6;
     cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.lineJoin = 'round';
     const lh = fs * 1.22;
     for (const n of [...nodes].sort((a, b) => rank(b) - rank(a))) {
       const w = Math.max(...n.lines.map(s => s.length)) * fs * .26, r = n.pr + 6, h = n.lines.length * lh;
       const spot = up => { const y = up ? n.sy - r - h : n.sy + r, b = [n.sx - w, y + 1, n.sx + w, y + h - 2]; return put.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) ? null : b; };
-      let b = spot(n.up); if (!b && (b = spot(!n.up))) { n.up = !n.up; n.lab = 0; }
+      const quiet = wide && !n.main && n !== hover && n.id !== sel && n !== rubber?.b && !L?.has(n.id);
+      let b = quiet ? null : spot(n.up); if (!quiet && !b && (b = spot(!n.up))) { n.up = !n.up; n.lab = 0; }
       n.shown = !!b; if (b) put.push(b); n.lab += ((n.shown ? 1 : 0) - n.lab) * f;
       const top = n === hover || n.id === sel, a = n.lab * Math.max(0, Math.min(1, n.s)) * (top ? 1 : (L && !L.has(n.id) ? .12 : Math.max(.45, Math.min(1, .75 + n.d))));
       if (a < .03) continue;

@@ -58,7 +58,7 @@ function render() {
   const und = new Map(); for (const e of edges) und.set([e.a, e.b].sort().join(), e);
   const ed = [...und.values()];
   if (rings) for (const n of N.values()) if (N.has(n.parent)) ed.push({a: n.parent, b: n.id, box: true});
-  Graph.sync(items.map(n => ({id: n.id, title: n.title, color: colorOf(n), box: isBox(n), parent: n.parent})), ed);
+  Graph.sync(items.map(n => ({id: n.id, title: n.title, color: colorOf(n), box: isBox(n), main: n.kind === 'subject' || n.kind === 'project', parent: n.parent})), ed);
   $('#empty').hidden = !Store.ready || N.size > 0;
   tree(); badge();
   if (sel && !N.has(sel)) open(null); else if (sel) panel();
