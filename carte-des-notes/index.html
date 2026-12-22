@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carte des notes</title>
+<meta name="claude:search" content="Carte de notes interactive et animée, dans l'esprit de la vue graphe d'Obsidian. On y ajoute des matières, des dossiers, des notes et des fichiers, on les relie avec des [[liens]], et la carte se réorganise toute seule. Fond sombre, ronds de couleur reliés par des traits. Aussi appelée : graphe de connaissances, second cerveau, mind map de cours.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="side" aria-label="Mes matières">
+  <header><h1>Carte des notes</h1><button class="ic only-small" id="sideClose" aria-label="Fermer le menu" data-i="x"></button></header>
+  <div class="acts">
+    <button class="main" id="add"><span data-i="plus"></span>Ajouter</button>
+    <button id="find"><span data-i="search"></span>Chercher</button>
+  </div>
+  <nav id="tree" aria-label="Matières, dossiers et notes"></nav>
+  <footer>
+    <button id="tidy"><span data-i="spark"></span>Organiser<b id="tidyN" hidden></b></button>
+    <button id="export"><span data-i="down"></span>Exporter vers Obsidian</button>
+    <p id="state" role="status">Connexion…</p>
+  </footer>
+</aside>
+<main id="stage">
+  <canvas id="map" aria-label="Carte des notes. La même liste est accessible dans le menu."></canvas>
+  <button class="ic only-small" id="sideOpen" aria-label="Ouvrir le menu" data-i="menu"></button>
+  <div id="empty" hidden><h2>Ta carte est vide</h2><p>Commence par une matière, ou dépose ici un dossier de cours ou ton coffre Obsidian.</p><button class="main" id="emptyAdd">Ajouter une matière</button></div>
+  <p id="hint" hidden></p>
+  <div id="bar" role="toolbar" aria-label="Outils de la carte">
+    <button class="ic" id="zOut" data-i="minus" aria-label="Dézoomer" title="Dézoomer"></button>
+    <button class="ic" id="zIn" data-i="plus" aria-label="Zoomer" title="Zoomer"></button>
+    <button class="ic" id="fit" data-i="fit" aria-label="Tout voir" title="Tout voir"></button>
+    <i></i>
+    <button class="ic" id="link" data-i="link" aria-label="Relier deux notes" title="Relier deux notes" aria-pressed="false"></button>
+    <button class="ic" id="rings" data-i="folder" aria-label="Afficher les dossiers sur la carte" title="Afficher les dossiers" aria-pressed="true"></button>
+    <button class="ic" id="replay" data-i="play" aria-label="Rejouer la construction de la carte" title="Rejouer la construction"></button>
+  </div>
+  <div id="drop"><p></p></div>
+</main>
+<section id="panel" aria-label="Note ouverte" inert></section>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="pickFiles" multiple hidden><input type="file" id="pickDir" webkitdirectory hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="graph.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
