@@ -61,3 +61,6 @@ Le taux DevEx rapporté est de 0,0038 $ par Robux gagné, avec un minimum de 30 
 ⚠️ Choisis une seule méthode : soit tu modifies dans Studio, soit tu modifies ces fichiers et tu reconstruis avec `rojo build default.project.json -o build/DontWakeTheGiant.rbxlx`.
 
 Tests (avec [Lune](https://lune-org.github.io/docs)) : `lune run tests/run.luau` ; rythme de progression : `lune run tests/balance.luau`.
+
+## 7. Démo navigateur
+`web/index.html` est une démo solo jouable sur téléphone, avec le même décor et les mêmes formules. Les autres joueurs y sont simulés et il n'y a pas de boutique. Après un changement de carte ou de créatures : `lune run tests/export_web.luau`.
