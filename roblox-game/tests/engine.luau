@@ -365,6 +365,12 @@ function methods:IsLoaded() return true end
 function methods:BindToClose(f) table.insert(extraOf[game_].closers, f) end
 local workspace_ = game_:GetService("Workspace")
 extraOf[game_].Workspace = workspace_
+local terrain = newInstance("Terrain")
+terrain.Parent = workspace_
+local function fill(material) assert(material.EnumType == rbx.Enum.Material or tostring(material):find("Material"), "matériau invalide") end
+function methods:FillBlock(cf, size, material) assert(self == terrain and cf.Position and size.X > 0); fill(material) end
+function methods:FillBall(pos, radius, material) assert(self == terrain and pos.X and radius > 0); fill(material) end
+function methods:SetMaterialColor(material, color) assert(self == terrain and color.R); fill(material) end
 function methods:GetServerTimeNow() return Engine.epoch + Engine.now end
 -- propriétés réelles mais non sérialisées, absentes de la base de réflexion de Lune
 extraOf[game_:GetService("UserInputService")].TouchEnabled = false

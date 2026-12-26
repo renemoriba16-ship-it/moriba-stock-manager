@@ -9,7 +9,7 @@
 4. Dans Studio, les achats sans ID sont **gratuits**, pour tout essayer.
 5. Pour tester le vol : onglet *Test* → 2 joueurs → *Start*.
 
-À vérifier toi-même, car je n'ai pas pu lancer Studio : les sons, la sensation de déplacement, l'animation de l'oreiller et l'affichage sur téléphone (*Test → Device*).
+À vérifier toi-même, car je n'ai pas pu lancer Studio : les sons, la sensation de déplacement, l'animation de l'oreiller, le rendu du nouveau décor (relief, lumières, fluidité) et l'affichage sur téléphone (*Test → Device*).
 
 ## 2. Publier
 1. *File → Publish to Roblox*.
@@ -17,7 +17,7 @@
    - **Security** : active *Enable Studio Access to API Services* (sauvegardes dans Studio).
    - **Avatar** : R15.
    - **Places** : **8 joueurs maximum** (il y a 8 bases).
-3. Ajoute `marketing/icon.png` et `marketing/thumbnail.png`.
+3. Ajoute `marketing/icon.png` et `marketing/thumbnail.png`. Elles viennent de la démo navigateur : remplace-les par de vraies captures du jeu Roblox dès que possible, pour que l'image corresponde à ce que voient les joueurs.
 4. Remplis le questionnaire de maturité, puis passe le jeu en public.
 
 Roblox a durci en 2026 les conditions pour publier, surtout pour toucher les moins de 16 ans : vérification d'âge ou d'identité, double authentification, et abonnement Roblox Plus/Premium selon les sources. Lis la [page officielle](https://en.help.roblox.com/hc/en-us/articles/203313890-How-to-Publish-Public-Experiences-on-Roblox) avant de payer quoi que ce soit.

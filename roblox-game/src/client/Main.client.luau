@@ -426,6 +426,8 @@ local function onGiant()
 	for _, l in lids do
 		TweenService:Create(l, TweenInfo.new(0.2), { Transparency = if awake then 1 elseif warn_ then 0.35 else 0 }):Play()
 	end
+	-- la bulle au nez éclate au réveil
+	giant.Bubble.Transparency = if awake then 1 else 0.45
 	if awake then
 		shake = 0.5
 		play("awake")
@@ -605,7 +607,7 @@ RunService.RenderStepped:Connect(function(dt)
 	-- respiration du géant
 	local breath = if awake then 0 else math.sin(now * 1.3) * 2.2
 	for p, cf in giantBase do
-		if p.Name ~= "Torso" and p.Name ~= "Hands" and p.Name ~= "Arm" and p.Name ~= "Cuff" and p.Name ~= "BackGround" and p.Name ~= "EndWall" then
+		if string.sub(p.Name, 1, 4) ~= "Body" and p.Name ~= "EndWall" then
 			p.CFrame = cf + Vector3.new(0, breath, 0)
 		end
 	end

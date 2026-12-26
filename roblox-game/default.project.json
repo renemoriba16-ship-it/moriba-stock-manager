@@ -3,14 +3,49 @@
   "tree": {
     "$className": "DataModel",
     "Workspace": {
-      "$properties": { "StreamingEnabled": false, "Gravity": 196.2 }
+      "$properties": {
+        "StreamingEnabled": false,
+        "Gravity": 196.2
+      },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": {
+          "Decoration": true
+        }
+      }
     },
-    "Players": { "$properties": { "CharacterAutoLoads": true, "RespawnTime": 2 } },
-    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
-    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": true,
+        "RespawnTime": 2
+      }
+    },
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
     "StarterPlayer": {
-      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
     },
-    "StarterGui": { "$properties": { "ResetPlayerGuiOnSpawn": false } }
+    "StarterGui": {
+      "$properties": {
+        "ResetPlayerGuiOnSpawn": false
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future"
+      }
+    }
   }
 }

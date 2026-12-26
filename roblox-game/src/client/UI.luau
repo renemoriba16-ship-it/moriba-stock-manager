@@ -43,6 +43,11 @@ function UI.stroke(t, color)
 	return new("UIStroke", { Thickness = t or 3, Color = color or UI.Colors.ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 end
 
+-- dégradé doux : donne du volume aux boutons et aux fenêtres
+function UI.shine(o, dark)
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(UI.Colors.white, Color3.fromRGB(dark or 188, dark or 180, dark or 214)), Parent = o })
+end
+
 function UI.text(props)
 	local o = new("TextLabel", {
 		BackgroundTransparency = 1, Font = UI.Font, TextSize = 20, TextColor3 = UI.Colors.white, Text = "",
@@ -63,6 +68,7 @@ function UI.button(props, onClick)
 		AutoButtonColor = true, Font = UI.Font, TextSize = 20, TextColor3 = UI.Colors.white, Text = "",
 		BackgroundColor3 = UI.Colors.green, BorderSizePixel = 0,
 	}, { UI.corner(12), UI.stroke(3), new("UIStroke", { Thickness = 2, Color = UI.Colors.ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }) })
+	UI.shine(o)
 	local scale = new("UIScale", { Parent = o })
 	for k, v in props do
 		o[k] = v
@@ -92,6 +98,8 @@ function UI.window(gui, title, color, onClose)
 		}),
 		body,
 	})
+	UI.shine(frame, 170)
+	UI.shine(frame.Head)
 	UI.button({ Name = "Close", Text = "X", TextSize = 24, BackgroundColor3 = UI.Colors.red, Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -30, 0, -14), ZIndex = 6, Parent = frame }, onClose)
 	return frame, body
 end
