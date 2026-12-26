@@ -1,0 +1,3219 @@
+<roblox version="4">
+  <Item class="Players" referent="0">
+    <Properties>
+      <string name="Name">Players</string>
+      <bool name="CharacterAutoLoads">true</bool>
+      <float name="RespawnTime">2</float>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[-- ============================================================
+--  RÉGLAGES DU JEU : c'est le seul fichier à modifier au quotidien
+-- ============================================================
+local Config = {}
+
+-- ---------- MONÉTISATION ----------
+-- Crée chaque pass / produit sur create.roblox.com puis colle son ID ici.
+-- id = 0  ->  "Bientôt" en jeu réel, et GRATUIT dans Studio pour pouvoir tester.
+-- `price` ne sert que d'affichage de secours : le vrai prix est lu sur Roblox.
+Config.Passes = {
+	{ key = "Starter", id = 0, price = 99, icon = "🎁" },
+	{ key = "DoubleCash", id = 0, price = 249, icon = "💰" },
+	{ key = "AutoCollect", id = 0, price = 149, icon = "🧲" },
+	{ key = "ExtraSlots", id = 0, price = 199, icon = "🏠" },
+	{ key = "LongLock", id = 0, price = 99, icon = "🔒" },
+	{ key = "VIP", id = 0, price = 399, icon = "👑" },
+}
+Config.Products = {
+	{ key = "WakeGiant", id = 0, price = 29, icon = "📢" },
+	{ key = "SleepGiant", id = 0, price = 49, icon = "💤" },
+	{ key = "CashSmall", id = 0, price = 25, icon = "💵", minutes = 15, minimum = 1000 },
+	{ key = "CashMedium", id = 0, price = 79, icon = "💸", minutes = 60, minimum = 6000 },
+	{ key = "CashLarge", id = 0, price = 299, icon = "🏦", minutes = 300, minimum = 40000 },
+}
+
+-- ---------- CODES CADEAUX (à partager sur TikTok / YouTube / Discord) ----------
+-- Récompense = minutes de revenus (avec un minimum garanti).
+Config.Codes = {
+	RELEASE = { minutes = 10, minimum = 500 },
+	GIANT = { minutes = 15, minimum = 1000 },
+	SLEEPY = { minutes = 20, minimum = 2000 },
+}
+
+-- ---------- LE GÉANT ----------
+Config.Giant = {
+	SleepMin = 16,
+	SleepMax = 28,
+	MinSleep = 7, -- jamais deux réveils plus rapprochés que ça
+	Warning = 2, -- secondes d'avertissement
+	Awake = 4,
+	Grace = 0.6, -- tolérance pour le temps de réaction et la latence
+	MoveTolerance = 3, -- studs
+	SleepPotion = 60, -- durée du produit "SleepGiant"
+}
+
+-- ---------- JOUEUR ----------
+Config.BaseSpeed = 20
+Config.MaxSpeedLevel = 80
+Config.SpeedCostBase = 50
+Config.SpeedCostGrowth = 1.38
+Config.CarrySlow = 0.88
+
+-- ---------- BASES ----------
+Config.BaseCount = 8 -- = nombre max de joueurs à régler sur la page du jeu
+Config.StartSlots = 6
+Config.MaxSlots = 14
+Config.ExtraSlotsPass = 2
+Config.LockTime = 60
+Config.LockTimePass = 100
+Config.StealHold = 3
+Config.NewbieProtection = 600 -- secondes de jeu pendant lesquelles on ne peut pas être volé
+Config.SellMinutes = 1
+
+-- ---------- PROGRESSION ----------
+Config.RebirthBase = 400000
+Config.RebirthGrowth = 12
+Config.RebirthBonus = 0.5
+Config.IndexBonus = 0.02
+Config.FriendBonus = 0.1
+Config.FriendMax = 4
+Config.OfflineRate = 0.25
+Config.OfflineMaxHours = 4
+
+-- Cadeaux de connexion quotidienne, en minutes de revenus
+Config.Daily = {
+	{ minutes = 5, minimum = 250 },
+	{ minutes = 10, minimum = 600 },
+	{ minutes = 15, minimum = 1500 },
+	{ minutes = 20, minimum = 3000 },
+	{ minutes = 30, minimum = 6000 },
+	{ minutes = 45, minimum = 12000 },
+	{ minutes = 90, minimum = 30000 },
+}
+
+-- ---------- ÉVÉNEMENTS DE SERVEUR ----------
+Config.EventEvery = 420
+Config.EventDuration = 100
+Config.Events = {
+	{ key = "GoldenNight", mutation = "Golden", chance = 0.45 },
+	{ key = "RainbowDream", mutation = "Rainbow", chance = 0.15 },
+	{ key = "DeepSleep", sleep = 2 },
+}
+
+-- ---------- ZONES ----------
+Config.ZoneLength = 150
+Config.ValleyHalfWidth = 60
+Config.Zones = {
+	{ name = "Sleepy Meadow", minSpeed = 20, noise = 3, orbs = 0, ground = Color3.fromRGB(126, 217, 120), accent = Color3.fromRGB(88, 180, 96) },
+	{ name = "Candy Cushions", minSpeed = 26, noise = 6, orbs = 1, ground = Color3.fromRGB(255, 176, 214), accent = Color3.fromRGB(255, 111, 165) },
+	{ name = "Frosty Blankets", minSpeed = 34, noise = 10, orbs = 2, ground = Color3.fromRGB(190, 232, 255), accent = Color3.fromRGB(104, 178, 240) },
+	{ name = "Lava Lullaby", minSpeed = 44, noise = 15, orbs = 2, ground = Color3.fromRGB(92, 58, 62), accent = Color3.fromRGB(255, 106, 44) },
+	{ name = "Crystal Snore", minSpeed = 56, noise = 21, orbs = 3, ground = Color3.fromRGB(143, 112, 224), accent = Color3.fromRGB(94, 240, 232) },
+	{ name = "Nightmare Void", minSpeed = 72, noise = 30, orbs = 3, ground = Color3.fromRGB(40, 32, 74), accent = Color3.fromRGB(216, 76, 255) },
+}
+Config.SpawnsPerZone = 7
+Config.CreatureLife = { 50, 90 }
+
+Config.Mutations = {
+	Golden = { mult = 2, chance = 0.05, color = Color3.fromRGB(255, 205, 50) },
+	Diamond = { mult = 4, chance = 0.015, color = Color3.fromRGB(120, 235, 255) },
+	Rainbow = { mult = 8, chance = 0.004, color = Color3.fromRGB(255, 90, 200) },
+}
+Config.MutationOrder = { "Rainbow", "Diamond", "Golden" }
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">CreatureBuilder</string>
+          <string name="Source"><![CDATA[-- Construit les créatures avec de simples Parts : aucun asset externe requis.
+local Config = require(script.Parent.Config)
+local Creatures = require(script.Parent.Creatures)
+
+local Builder = {}
+
+local function part(model, name, size, cf, color, shape, material)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = name == "Body"
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = model
+	return p
+end
+
+-- Le modèle regarde vers -Z, posé sur y = 0.
+function Builder.build(id, mut)
+	local info = Creatures.ById[id]
+	local model = Instance.new("Model")
+	model.Name = info.name
+	local main, accent = info.color, info.accent
+	local mat = Enum.Material.SmoothPlastic
+	local accentMat = if info.neon then Enum.Material.Neon else mat
+	if mut then
+		main = Config.Mutations[mut].color
+		if mut == "Golden" then
+			accent = Color3.fromRGB(255, 240, 170)
+		elseif mut == "Diamond" then
+			accent = Color3.fromRGB(240, 255, 255)
+		else
+			accent = Color3.fromRGB(110, 255, 160)
+		end
+		mat = if mut == "Golden" then Enum.Material.Foil else Enum.Material.Neon
+	end
+	local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
+	local dark = Color3.fromRGB(35, 30, 48)
+	local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
+	local round = info.shape == "Ball"
+
+	local body = part(model, "Body", V(4, 4, 4), C(0, 2.5, 0), main, if round then BALL else nil, mat)
+	model.PrimaryPart = body
+	if not round then
+		body.Size = V(3.8, 3.4, 3.6)
+		part(model, "Belly", V(2.6, 2, 0.2), C(0, 1.9, -1.85), accent, nil, accentMat)
+	else
+		part(model, "Belly", V(2.6, 2.6, 2.6), C(0, 2, -0.85), accent, BALL, accentMat)
+	end
+	-- pieds
+	for _, x in { -1, 1 } do
+		part(model, "Foot", V(1.3, 0.8, 1.6), C(x, 0.4, -0.3), accent, nil, mat)
+	end
+	-- yeux endormis + joues + nez
+	local fz = if round then -1.78 else -1.86
+	for _, x in { -0.85, 0.85 } do
+		part(model, "Eye", V(0.95, 0.95, 0.5), C(x, 3.2, fz), Color3.new(1, 1, 1), nil, Enum.Material.SmoothPlastic)
+		part(model, "Pupil", V(0.5, 0.45, 0.2), C(x, 3, fz - 0.2), dark)
+		part(model, "Lid", V(1.05, 0.5, 0.6), C(x, 3.5, fz), main, nil, mat)
+		part(model, "Cheek", V(0.55, 0.35, 0.3), C(x * 1.55, 2.5, fz + 0.12), Color3.fromRGB(255, 140, 160))
+	end
+	part(model, "Mouth", V(0.6, 0.22, 0.3), C(0, 2.45, fz - 0.25), dark)
+
+	if info.ears == "cat" then
+		for _, x in { -1.2, 1.2 } do
+			part(model, "Ear", V(1, 1, 0.6), C(x, 4.3, 0) * A(0, 0, math.rad(45)), main, nil, mat)
+		end
+	elseif info.ears == "bunny" then
+		for _, x in { -0.8, 0.8 } do
+			part(model, "Ear", V(0.8, 2.6, 0.5), C(x, 5.2, 0) * A(0, 0, math.rad(-x * 12)), main, nil, mat)
+			part(model, "EarIn", V(0.4, 1.9, 0.2), C(x, 5.2, -0.25) * A(0, 0, math.rad(-x * 12)), accent, nil, mat)
+		end
+	elseif info.ears == "round" then
+		for _, x in { -1.4, 1.4 } do
+			part(model, "Ear", V(1.4, 1.4, 1.4), C(x, 4.2, 0), main, BALL, mat)
+		end
+	end
+	if info.fluff then
+		for i = 1, 7 do
+			local a = i / 7 * math.pi * 2
+			part(model, "Fluff", V(1.7, 1.7, 1.7), C(math.cos(a) * 1.5, 4.1 + (i % 2) * 0.3, math.sin(a) * 1.1 + 0.4), if mut then main else Color3.fromRGB(255, 255, 255), BALL, mat)
+		end
+	end
+	if info.horn then
+		for i = 0, 3 do
+			local s = 0.8 - i * 0.18
+			part(model, "Horn", V(s, 0.6, s), C(0, 4.5 + i * 0.5, -0.8), if i % 2 == 0 then accent else Color3.fromRGB(255, 230, 120), nil, Enum.Material.Neon)
+		end
+	end
+	if info.horns then
+		for _, x in { -1, 1 } do
+			part(model, "Horn", V(1.2, 0.6, 0.6), C(x * 2.1, 4, 0), accent, nil, accentMat)
+			part(model, "Horn", V(0.5, 1.3, 0.5), C(x * 2.6, 4.6, 0), accent, nil, accentMat)
+		end
+	end
+	if info.antenna then
+		for _, x in { -0.7, 0.7 } do
+			part(model, "Stem", V(0.2, 1.4, 0.2), C(x, 5, 0), dark)
+			part(model, "Tip", V(0.7, 0.7, 0.7), C(x, 5.8, 0), accent, BALL, Enum.Material.Neon)
+		end
+	end
+	if info.spikes then
+		for i = -1, 1 do
+			part(model, "Spike", V(0.9, 0.9, 0.9), C(0, 4.4 - math.abs(i) * 0.2, i * 1.1 + 0.3) * A(math.rad(45), 0, math.rad(45)), accent, nil, accentMat)
+		end
+	end
+	if info.wings then
+		for _, x in { -1, 1 } do
+			part(model, "Wing", V(2.6, 1.8, 0.35), C(x * 2.9, 3.2, 0.7) * A(0, math.rad(x * -20), math.rad(x * 25)), accent, nil, accentMat)
+		end
+	end
+	if info.tail then
+		part(model, "Tail", V(0.8, 0.8, 1.8), C(0, 1.8, 2.4) * A(math.rad(25), 0, 0), main, nil, mat)
+		part(model, "TailTip", V(1.1, 1.1, 1.1), C(0, 2.3, 3.3), accent, BALL, accentMat)
+	end
+	if info.crown then
+		local gold = Color3.fromRGB(255, 200, 40)
+		part(model, "Crown", V(1.8, 0.6, 1.8), C(0, 4.7, 0), gold, nil, Enum.Material.Foil)
+		for _, o in { { -0.7, -0.7 }, { 0.7, -0.7 }, { -0.7, 0.7 }, { 0.7, 0.7 } } do
+			part(model, "CrownTip", V(0.4, 0.7, 0.4), C(o[1], 5.2, o[2]), gold, nil, Enum.Material.Foil)
+		end
+	end
+	if info.halo then
+		part(model, "Halo", V(0.25, 3, 3), C(0, 6.4, 0) * A(0, 0, math.rad(90)), Color3.fromRGB(255, 244, 170), CYL, Enum.Material.Neon).Transparency = 0.25
+	end
+	return model
+end
+
+function Builder.scale(info)
+	return if info.zone == 0 then 1.15 else 0.8 + info.zone * 0.07 + (if info.rarity == "Secret" then 0.35 else 0)
+end
+
+-- Étiquette flottante : nom, rareté, revenu
+function Builder.label(model, id, mut, incomeText)
+	local info = Creatures.ById[id]
+	local rarity = Creatures.Rarities[info.rarity]
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Label"
+	gui.Size = UDim2.fromScale(8, 3.2)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 5.4, 0)
+	gui.MaxDistance = 110
+	gui.LightInfluence = 0
+	local lines = {
+		{ if mut then string.upper(mut) .. " " .. info.name else info.name, if mut then Config.Mutations[mut].color else Color3.new(1, 1, 1) },
+		{ info.rarity, rarity.color },
+		{ "$" .. incomeText .. "/s", Color3.fromRGB(120, 255, 130) },
+	}
+	for i, l in lines do
+		local t = Instance.new("TextLabel")
+		t.Name = "Line" .. i
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 0.33)
+		t.Position = UDim2.fromScale(0, (i - 1) * 0.33)
+		t.Font = Enum.Font.FredokaOne
+		t.TextScaled = true
+		t.Text = l[1]
+		t.TextColor3 = l[2]
+		t.TextStrokeTransparency = 0.2
+		t.Parent = gui
+	end
+	gui.Adornee = model.PrimaryPart
+	gui.Parent = model
+	return gui
+end
+
+return Builder
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">Creatures</string>
+          <string name="Source"><![CDATA[-- Liste des créatures. Pour en ajouter une (mise à jour hebdo !), copie une ligne :
+-- id unique (ne jamais le renommer ensuite : il est sauvegardé), zone, poids d'apparition, revenu/s.
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+
+local Creatures = {}
+
+Creatures.Rarities = {
+	Common = { order = 1, color = rgb(200, 210, 220) },
+	Uncommon = { order = 2, color = rgb(108, 224, 118) },
+	Rare = { order = 3, color = rgb(84, 168, 255) },
+	Epic = { order = 4, color = rgb(190, 110, 255) },
+	Legendary = { order = 5, color = rgb(255, 184, 46) },
+	Mythic = { order = 6, color = rgb(255, 84, 112) },
+	Secret = { order = 7, color = rgb(255, 255, 255) },
+	Exclusive = { order = 8, color = rgb(255, 130, 220) },
+}
+
+Creatures.List = {
+	{ id = "napling", name = "Napling", zone = 1, rarity = "Common", weight = 50, income = 1, color = rgb(150, 226, 150), accent = rgb(255, 255, 255), shape = "Ball", ears = "round" },
+	{ id = "snoozle", name = "Snoozle", zone = 1, rarity = "Common", weight = 30, income = 2, color = rgb(255, 214, 120), accent = rgb(255, 244, 214), shape = "Block", ears = "cat", tail = true },
+	{ id = "drowsheep", name = "Drowsheep", zone = 1, rarity = "Uncommon", weight = 15, income = 4, color = rgb(250, 250, 255), accent = rgb(70, 64, 84), shape = "Ball", fluff = true, ears = "round" },
+	{ id = "yawnicorn", name = "Yawnicorn", zone = 1, rarity = "Rare", weight = 5, income = 10, color = rgb(255, 238, 250), accent = rgb(255, 140, 210), shape = "Block", horn = true, tail = true, ears = "cat" },
+
+	{ id = "gumdozer", name = "Gumdozer", zone = 2, rarity = "Common", weight = 50, income = 6, color = rgb(255, 110, 150), accent = rgb(255, 220, 230), shape = "Ball", antenna = true },
+	{ id = "marshmoo", name = "Marshmoo", zone = 2, rarity = "Uncommon", weight = 30, income = 12, color = rgb(255, 246, 240), accent = rgb(255, 170, 190), shape = "Block", horns = true, ears = "round" },
+	{ id = "lollipup", name = "Lollipup", zone = 2, rarity = "Rare", weight = 15, income = 24, color = rgb(255, 150, 90), accent = rgb(110, 220, 255), shape = "Block", ears = "bunny", tail = true },
+	{ id = "cocoabear", name = "Cocoabear", zone = 2, rarity = "Epic", weight = 5, income = 60, color = rgb(122, 74, 48), accent = rgb(255, 226, 190), shape = "Ball", ears = "round", crown = true },
+
+	{ id = "frostnap", name = "Frostnap", zone = 3, rarity = "Uncommon", weight = 50, income = 35, color = rgb(160, 224, 255), accent = rgb(255, 255, 255), shape = "Block", spikes = true },
+	{ id = "pingdoze", name = "Pingdoze", zone = 3, rarity = "Rare", weight = 30, income = 70, color = rgb(46, 60, 96), accent = rgb(255, 255, 255), shape = "Ball", wings = true },
+	{ id = "snowbun", name = "Snowbun", zone = 3, rarity = "Epic", weight = 15, income = 140, color = rgb(255, 255, 255), accent = rgb(140, 200, 255), shape = "Ball", ears = "bunny", fluff = true },
+	{ id = "snorfalo", name = "Snorfalo", zone = 3, rarity = "Legendary", weight = 5, income = 350, color = rgb(96, 140, 200), accent = rgb(240, 250, 255), shape = "Block", horns = true, fluff = true, tail = true },
+
+	{ id = "embernap", name = "Embernap", zone = 4, rarity = "Rare", weight = 50, income = 200, color = rgb(255, 120, 50), accent = rgb(255, 220, 80), shape = "Ball", spikes = true, neon = true },
+	{ id = "lavaloaf", name = "Lavaloaf", zone = 4, rarity = "Epic", weight = 30, income = 400, color = rgb(84, 50, 50), accent = rgb(255, 96, 30), shape = "Block", ears = "cat", neon = true },
+	{ id = "magmunk", name = "Magmunk", zone = 4, rarity = "Epic", weight = 15, income = 800, color = rgb(190, 50, 40), accent = rgb(255, 170, 60), shape = "Block", tail = true, ears = "round", spikes = true },
+	{ id = "drakodoze", name = "Drakodoze", zone = 4, rarity = "Legendary", weight = 5, income = 2000, color = rgb(150, 24, 44), accent = rgb(255, 180, 40), shape = "Block", wings = true, horns = true, tail = true },
+
+	{ id = "gemster", name = "Gemster", zone = 5, rarity = "Epic", weight = 50, income = 1200, color = rgb(80, 230, 200), accent = rgb(230, 255, 250), shape = "Ball", ears = "round", neon = true },
+	{ id = "prismoth", name = "Prismoth", zone = 5, rarity = "Legendary", weight = 30, income = 2400, color = rgb(170, 120, 255), accent = rgb(120, 255, 240), shape = "Ball", wings = true, antenna = true, neon = true },
+	{ id = "shardfox", name = "Shardfox", zone = 5, rarity = "Legendary", weight = 15, income = 4800, color = rgb(90, 150, 255), accent = rgb(220, 240, 255), shape = "Block", ears = "cat", tail = true, spikes = true },
+	{ id = "quartzilla", name = "Quartzilla", zone = 5, rarity = "Mythic", weight = 5, income = 12000, color = rgb(255, 130, 200), accent = rgb(255, 240, 250), shape = "Block", spikes = true, horns = true, tail = true, crown = true },
+
+	{ id = "voidling", name = "Voidling", zone = 6, rarity = "Legendary", weight = 52, income = 7500, color = rgb(60, 30, 110), accent = rgb(214, 90, 255), shape = "Ball", antenna = true, neon = true },
+	{ id = "nightmarrow", name = "Nightmarrow", zone = 6, rarity = "Mythic", weight = 32, income = 15000, color = rgb(24, 20, 40), accent = rgb(255, 50, 90), shape = "Block", horns = true, wings = true, neon = true },
+	{ id = "moonwhale", name = "Moonwhale", zone = 6, rarity = "Mythic", weight = 14, income = 32000, color = rgb(74, 96, 190), accent = rgb(255, 246, 190), shape = "Ball", wings = true, halo = true, tail = true },
+	{ id = "zzzeus", name = "ZZZeus", zone = 6, rarity = "Secret", weight = 2, income = 120000, color = rgb(255, 236, 160), accent = rgb(120, 220, 255), shape = "Block", crown = true, wings = true, halo = true, fluff = true, neon = true },
+
+	-- Créature du pack Starter : non volable, rapporte autant que la meilleure créature du joueur
+	{ id = "pillowton", name = "Sir Pillowton", zone = 0, rarity = "Exclusive", weight = 0, income = 25, color = rgb(255, 170, 225), accent = rgb(255, 250, 255), shape = "Block", crown = true, halo = true, ears = "cat" },
+}
+
+Creatures.ById = {}
+Creatures.ByZone = {}
+Creatures.Total = 0 -- créatures comptées dans l'index (hors exclusives)
+for _, c in Creatures.List do
+	assert(not Creatures.ById[c.id], "id de créature en double : " .. c.id)
+	Creatures.ById[c.id] = c
+	if c.zone > 0 then
+		Creatures.Total += 1
+		Creatures.ByZone[c.zone] = Creatures.ByZone[c.zone] or {}
+		table.insert(Creatures.ByZone[c.zone], c)
+	end
+end
+
+return Creatures
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">Economy</string>
+          <string name="Source"><![CDATA[-- Tous les calculs d'argent, sans aucune dépendance au moteur (donc testables).
+local Config = require(script.Parent.Config)
+local Creatures = require(script.Parent.Creatures)
+
+local Economy = {}
+
+function Economy.speed(level)
+	return Config.BaseSpeed + level
+end
+
+function Economy.speedCost(level)
+	return math.floor(Config.SpeedCostBase * Config.SpeedCostGrowth ^ level)
+end
+
+function Economy.rebirthCost(rebirths)
+	return math.floor(Config.RebirthBase * Config.RebirthGrowth ^ rebirths)
+end
+
+function Economy.slots(data, passes)
+	local n = Config.StartSlots + data.rebirths
+	if passes.ExtraSlots then
+		n = math.min(n, Config.MaxSlots - Config.ExtraSlotsPass) + Config.ExtraSlotsPass
+	end
+	return math.min(n, Config.MaxSlots)
+end
+
+function Economy.creatureIncome(entry, all)
+	local info = Creatures.ById[entry.id]
+	if not info then
+		return 0
+	end
+	local mult = if entry.mut and Config.Mutations[entry.mut] then Config.Mutations[entry.mut].mult else 1
+	local income = info.income * mult
+	if info.rarity == "Exclusive" and all then
+		for _, other in all do
+			local o = Creatures.ById[other.id]
+			if o and o.rarity ~= "Exclusive" then
+				income = math.max(income, Economy.creatureIncome(other))
+			end
+		end
+	end
+	return income
+end
+
+function Economy.indexCount(data)
+	local n = 0
+	for id in data.index do
+		if Creatures.ById[id] and Creatures.ById[id].zone > 0 then
+			n += 1
+		end
+	end
+	return n
+end
+
+function Economy.multiplier(data, passes, friends)
+	local m = 1 + Config.RebirthBonus * data.rebirths
+	m *= 1 + Config.IndexBonus * Economy.indexCount(data)
+	m *= 1 + Config.FriendBonus * math.min(friends or 0, Config.FriendMax)
+	if passes.DoubleCash then
+		m *= 2
+	end
+	if passes.VIP then
+		m *= 1.2
+	end
+	return m
+end
+
+-- `away` : ensemble des emplacements dont la créature est en train d'être volée
+function Economy.income(data, passes, friends, away)
+	local total = 0
+	for slot, entry in data.creatures do
+		if not (away and away[slot]) then
+			total += Economy.creatureIncome(entry, data.creatures)
+		end
+	end
+	return total * Economy.multiplier(data, passes, friends)
+end
+
+function Economy.reward(def, income)
+	return math.floor(math.max(def.minimum, income * 60 * def.minutes))
+end
+
+function Economy.sellPrice(entry, all)
+	return math.floor(Economy.creatureIncome(entry, all) * 60 * Config.SellMinutes)
+end
+
+function Economy.pickCreature(zone, roll)
+	local pool = Creatures.ByZone[zone]
+	local total = 0
+	for _, c in pool do
+		total += c.weight
+	end
+	local x = roll * total
+	for _, c in pool do
+		x -= c.weight
+		if x < 0 then
+			return c
+		end
+	end
+	return pool[#pool]
+end
+
+function Economy.pickMutation(roll, event)
+	for _, name in Config.MutationOrder do
+		local chance = Config.Mutations[name].chance
+		if event and event.mutation == name then
+			chance = event.chance
+		end
+		if roll < chance then
+			return name
+		end
+		roll -= chance
+	end
+	return nil
+end
+
+local SUFFIX = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No" }
+function Economy.format(n)
+	if n < 1000 then
+		return tostring(math.floor(n))
+	end
+	local i = math.min(math.floor(math.log10(n) / 3 + 1e-9), #SUFFIX - 1)
+	local v = n / 1000 ^ i
+	local s = if v >= 100 then string.format("%d", math.floor(v)) else string.format("%.1f", math.floor(v * 10) / 10)
+	return (string.gsub(s, "%.0$", "")) .. SUFFIX[i + 1]
+end
+
+return Economy
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">Locale</string>
+          <string name="Source"><![CDATA[-- Textes EN (langue par défaut, public mondial) et FR (détecté automatiquement).
+local Locale = {}
+
+local T = {
+	-- géant
+	giantSleep = { "Sleeping… sneak!", "Il dort… avance !" },
+	giantWarn = { "He's stirring…", "Il remue…" },
+	giantAwake = { "DON'T MOVE!", "NE BOUGE PLUS !" },
+	noise = { "NOISE", "BRUIT" },
+	-- messages
+	caughtGiant = { "👁️ The giant saw you move!", "👁️ Le géant t'a vu bouger !" },
+	caughtOrb = { "💥 Popped by a dream bubble!", "💥 Touché par une bulle de rêve !" },
+	caughtLoot = { "You dropped %s!", "Tu as lâché %s !" },
+	needSpeed = { "🏃 You need %d speed for this zone!", "🏃 Il faut %d de vitesse pour cette zone !" },
+	baseFull = { "🏠 Base full! Sell a creature or rebirth.", "🏠 Base pleine ! Vends une créature ou renais." },
+	alreadyCarrying = { "Your hands are full!", "Tu portes déjà quelque chose !" },
+	placed = { "✅ %s is home! +$%s/s", "✅ %s est à la maison ! +$%s/s" },
+	collected = { "💰 +$%s", "💰 +$%s" },
+	sold = { "Sold %s for $%s", "%s vendu pour $%s" },
+	noCash = { "Not enough cash!", "Pas assez d'argent !" },
+	locked = { "🔒 Base locked for %ds", "🔒 Base verrouillée pour %ds" },
+	baseLocked = { "🔒 This base is locked!", "🔒 Cette base est verrouillée !" },
+	newbie = { "🍼 This player is new — protected for now.", "🍼 Ce joueur débute : il est protégé." },
+	protected = { "✨ This creature can't be stolen.", "✨ Cette créature ne peut pas être volée." },
+	alarm = { "🚨 %s is stealing your %s! Hit them with your pillow!", "🚨 %s te vole %s ! Frappe-le avec ton oreiller !" },
+	stolenFrom = { "😭 %s stole your %s!", "😭 %s t'a volé %s !" },
+	returned = { "😌 Your %s came back.", "😌 Ton %s est revenu." },
+	stealing = { "🤫 Run! Bring it to your base!", "🤫 Cours ! Ramène-le à ta base !" },
+	hitYou = { "🪶 %s pillow-smacked you!", "🪶 %s t'a mis un coup d'oreiller !" },
+	saved = { "🪶 Bonk! You stopped a thief.", "🪶 Boum ! Voleur arrêté." },
+	offline = { "🌙 Your creatures earned $%s while you slept!", "🌙 Tes créatures ont gagné $%s pendant ton absence !" },
+	rare = { "✨ %s %s appeared in %s!", "✨ %s %s est apparu : %s !" },
+	eventStart = { "🌟 EVENT: %s!", "🌟 ÉVÉNEMENT : %s !" },
+	wokeBy = { "📢 %s WOKE THE GIANT!", "📢 %s A RÉVEILLÉ LE GÉANT !" },
+	sleepBy = { "💤 %s put the giant to sleep for everyone!", "💤 %s a endormi le géant pour tout le monde !" },
+	rebirthDone = { "🔄 REBIRTH %d! Income boosted!", "🔄 RENAISSANCE %d ! Revenus augmentés !" },
+	codeOk = { "🎉 Code accepted! +$%s", "🎉 Code accepté ! +$%s" },
+	codeBad = { "Invalid code", "Code invalide" },
+	codeUsed = { "Code already used", "Code déjà utilisé" },
+	dailyOk = { "🎁 Day %d reward: +$%s", "🎁 Cadeau du jour %d : +$%s" },
+	thanks = { "💖 Thank you! %s is active.", "💖 Merci ! %s est actif." },
+	soon = { "Coming soon!", "Bientôt disponible !" },
+	starterWait = { "🎁 Free a slot to receive Sir Pillowton!", "🎁 Libère une place pour recevoir Sir Pillowton !" },
+	dataWait = { "Loading your save…", "Chargement de ta sauvegarde…" },
+	-- événements
+	GoldenNight = { "Golden Night", "Nuit dorée" },
+	RainbowDream = { "Rainbow Dream", "Rêve arc-en-ciel" },
+	DeepSleep = { "Deep Sleep", "Sommeil profond" },
+	-- interface
+	grab = { "Grab", "Attraper" },
+	sell = { "Sell", "Vendre" },
+	steal = { "Steal", "Voler" },
+	shop = { "Shop", "Boutique" },
+	index = { "Index", "Index" },
+	rebirth = { "Rebirth", "Renaître" },
+	gifts = { "Gifts", "Cadeaux" },
+	speedBtn = { "Speed %d → %d", "Vitesse %d → %d" },
+	maxed = { "MAX", "MAX" },
+	perSec = { "+$%s/s", "+$%s/s" },
+	friends = { "👥 Friends: +%d%% cash", "👥 Amis : +%d%% d'argent" },
+	invite = { "👥 Invite friends: +10% cash each", "👥 Invite des amis : +10% chacun" },
+	rebirthInfo = {
+		"Reset your cash and speed.\nKeep all your creatures!\n\n💰 Income x%s → x%s\n🏠 Slots %d → %d",
+		"Ton argent et ta vitesse repartent à zéro.\nTu gardes toutes tes créatures !\n\n💰 Revenus x%s → x%s\n🏠 Places %d → %d",
+	},
+	rebirthBtn = { "REBIRTH — $%s", "RENAÎTRE — $%s" },
+	indexInfo = { "%d / %d found  •  +%d%% income", "%d / %d trouvées  •  +%d%% de revenus" },
+	daily = { "Daily reward — day %d", "Cadeau du jour — jour %d" },
+	claim = { "CLAIM", "RÉCUPÉRER" },
+	tomorrow = { "Come back tomorrow!", "Reviens demain !" },
+	codeHint = { "Enter code…", "Entre un code…" },
+	redeem = { "REDEEM", "VALIDER" },
+	owned = { "OWNED", "ACQUIS" },
+	newFound = { "NEW DISCOVERY!", "NOUVELLE DÉCOUVERTE !" },
+	-- tutoriel
+	tut0 = { "👉 Follow the arrow and grab a creature!", "👉 Suis la flèche et attrape une créature !" },
+	tut1 = { "🏠 Bring it to your base! If the giant opens his eyes, STOP!", "🏠 Ramène-la à ta base ! Si le géant ouvre les yeux, STOP !" },
+	tut2 = { "💰 Step on the gold pad to collect your cash!", "💰 Marche sur la dalle dorée pour encaisser !" },
+	tut3 = { "⚡ Buy speed to reach better zones!", "⚡ Achète de la vitesse pour aller plus loin !" },
+	-- boutique
+	Starter = { "Starter Pack", "Pack Starter" },
+	StarterD = { "Sir Pillowton (can't be stolen, always earns as much as your best creature) + $5K", "Sir Pillowton (impossible à voler, rapporte autant que ta meilleure créature) + $5K" },
+	DoubleCash = { "2x Cash", "Argent x2" },
+	DoubleCashD = { "Doubles all income, forever", "Double tous tes revenus, pour toujours" },
+	AutoCollect = { "Auto Collect", "Collecte auto" },
+	AutoCollectD = { "Cash goes straight to your wallet", "L'argent arrive directement dans ta poche" },
+	ExtraSlots = { "+2 Slots", "+2 places" },
+	ExtraSlotsD = { "Room for 2 more creatures (max 14 in total)", "De la place pour 2 créatures de plus (14 au maximum)" },
+	LongLock = { "Super Lock", "Super verrou" },
+	LongLockD = { "Base lock lasts 100s instead of 60s", "Ta base reste fermée 100s au lieu de 60s" },
+	VIP = { "VIP", "VIP" },
+	VIPD = { "+20% cash, golden name and golden pillow", "+20% d'argent, nom doré et oreiller doré" },
+	WakeGiant = { "Wake the Giant!", "Réveiller le géant !" },
+	WakeGiantD = { "Surprise everyone in the valley", "Surprends tout le monde dans la vallée" },
+	SleepGiant = { "Sleeping Potion", "Potion de sommeil" },
+	SleepGiantD = { "The giant sleeps 60s for the whole server", "Le géant dort 60s pour tout le serveur" },
+	CashSmall = { "Cash Pouch", "Bourse" },
+	CashMedium = { "Cash Chest", "Coffre" },
+	CashLarge = { "Cash Vault", "Chambre forte" },
+	cashD = { "Get $%s right now", "Reçois $%s tout de suite" },
+	-- monde
+	board = { "🏆 TOP EARNERS", "🏆 MEILLEURS JOUEURS" },
+}
+
+function Locale.get(lang, key, ...)
+	local e = T[key]
+	if not e then
+		return key
+	end
+	local s = if lang == "fr" then e[2] else e[1]
+	if select("#", ...) > 0 then
+		return string.format(s, ...)
+	end
+	return (string.gsub(s, "%%%%", "%%"))
+end
+
+function Locale.has(key)
+	return T[key] ~= nil
+end
+
+Locale.Table = T
+return Locale
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="8">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="9">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">CreatureService</string>
+          <string name="Source"><![CDATA[-- Apparition, portage, dépôt, vol et vente des créatures.
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+local Creatures = require(Shared.Creatures)
+local Economy = require(Shared.Economy)
+local Builder = require(Shared.CreatureBuilder)
+local Map = require(script.Parent.MapBuilder)
+local Session = require(script.Parent.Session)
+
+local Service = {}
+local rng = Random.new()
+local spawned = {} -- [model] = { id, mut, zone, spot, expires }
+local spots = {}
+local hooks = {}
+
+function Service.init(h)
+	hooks = h -- { addNoise = fn(n), event = fn() -> événement en cours }
+	for z in Config.Zones do
+		spots[z] = {}
+	end
+end
+
+local function prompt(parent, name, keyCode, hold, distance)
+	local p = Instance.new("ProximityPrompt")
+	p.Name = name
+	p.ActionText = name
+	p.ObjectText = ""
+	p.KeyboardKeyCode = keyCode
+	p.HoldDuration = hold
+	p.MaxActivationDistance = distance
+	p.RequiresLineOfSight = false
+	p.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+	p.Parent = parent
+	return p
+end
+
+local function makeModel(id, mut, all)
+	local model = Builder.build(id, mut)
+	-- ScaleTo agrandit autour du pivot (2.5 studs de haut) : on repose les pieds sur y = 0
+	local scale = Builder.scale(Creatures.ById[id])
+	model:ScaleTo(scale)
+	model:PivotTo(CFrame.new(0, 2.5 * scale, 0))
+	Builder.label(model, id, mut, Economy.format(Economy.creatureIncome({ id = id, mut = mut }, all)))
+	model:SetAttribute("Id", id)
+	return model
+end
+
+-- ---------- APPARITIONS ----------
+local function removeSpawn(model)
+	local info = spawned[model]
+	if info then
+		spots[info.zone][info.spot] = nil
+		spawned[model] = nil
+		model:Destroy()
+	end
+end
+
+local function spawnIn(zone)
+	local free = {}
+	for i = 1, Config.SpawnsPerZone do
+		if not spots[zone][i] then
+			table.insert(free, i)
+		end
+	end
+	if #free == 0 then
+		return
+	end
+	local spot = free[rng:NextInteger(1, #free)]
+	local info = Economy.pickCreature(zone, rng:NextNumber())
+	local mut = Economy.pickMutation(rng:NextNumber(), hooks.event())
+	local L = Config.ZoneLength
+	local x = (if spot % 2 == 0 then 1 else -1) * rng:NextNumber(6, 32)
+	local z = -(zone - 1) * L - 14 - (spot - 0.5) * (L - 24) / Config.SpawnsPerZone
+	local model = makeModel(info.id, mut)
+	model:PivotTo(CFrame.new(x, model:GetPivot().Y, z) * CFrame.Angles(0, math.rad(180), 0))
+	local p = prompt(model.PrimaryPart, "Grab", Enum.KeyCode.E, 0.6, 11)
+	p.Triggered:Connect(function(player)
+		Service.grab(player, model)
+	end)
+	spots[zone][spot] = model
+	spawned[model] = { id = info.id, mut = mut, zone = zone, spot = spot, expires = os.clock() + rng:NextNumber(Config.CreatureLife[1], Config.CreatureLife[2]) }
+	model.Parent = workspace.Spawned
+	if Creatures.Rarities[info.rarity].order >= 6 or mut == "Rainbow" then
+		Session.toastAll("rare", mut or info.rarity, info.name, Config.Zones[zone].name)
+	end
+	return model
+end
+Service.spawnIn = spawnIn
+
+function Service.spawnStep()
+	local now = os.clock()
+	for model, info in table.clone(spawned) do
+		if now > info.expires then
+			removeSpawn(model)
+		end
+	end
+	for zone in Config.Zones do
+		spawnIn(zone)
+	end
+end
+
+-- ---------- EMPLACEMENTS ----------
+local function freeSlot(s)
+	for i = 1, Economy.slots(s.data, s.passes) do
+		if not s.data.creatures[tostring(i)] then
+			return tostring(i)
+		end
+	end
+	return nil
+end
+Service.freeSlot = freeSlot
+
+function Service.refreshSlots(s)
+	local count = Economy.slots(s.data, s.passes)
+	for i, slot in s.base.slots do
+		slot.pad.Transparency = if i <= count then 0.2 else 0.85
+	end
+end
+
+local function display(s, slot)
+	local entry = s.data.creatures[slot]
+	local model = makeModel(entry.id, entry.mut, s.data.creatures)
+	local cf = s.base.slots[tonumber(slot)].cf
+	model:PivotTo(cf * CFrame.new(0, model:GetPivot().Y, 0))
+	model:SetAttribute("OwnerId", s.player.UserId)
+	if Creatures.ById[entry.id].rarity ~= "Exclusive" then
+		local sell = prompt(model.PrimaryPart, "Sell", Enum.KeyCode.F, 1, 8)
+		sell.Triggered:Connect(function(player)
+			if player == s.player then
+				Service.sell(s, slot)
+			end
+		end)
+		local steal = prompt(model.PrimaryPart, "Steal", Enum.KeyCode.E, Config.StealHold, 8)
+		steal.Triggered:Connect(function(player)
+			Service.steal(player, s, slot)
+		end)
+	end
+	s.displays[slot] = model
+	model.Parent = workspace.Displayed
+end
+
+local function undisplay(s, slot)
+	if s.displays[slot] then
+		s.displays[slot]:Destroy()
+		s.displays[slot] = nil
+	end
+end
+
+function Service.showAll(s)
+	Service.refreshSlots(s)
+	for slot in s.data.creatures do
+		undisplay(s, slot)
+		display(s, slot)
+	end
+end
+
+function Service.add(s, id, mut)
+	local slot = freeSlot(s)
+	if not slot then
+		return false
+	end
+	s.data.creatures[slot] = { id = id, mut = mut }
+	display(s, slot)
+	-- l'étiquette de Sir Pillowton dépend de la meilleure créature
+	for other, entry in s.data.creatures do
+		if other ~= slot and Creatures.ById[entry.id].rarity == "Exclusive" then
+			undisplay(s, other)
+			display(s, other)
+		end
+	end
+	if not s.data.index[id] and Creatures.ById[id].zone > 0 then
+		s.data.index[id] = true
+		Session.Notify:FireClient(s.player, "discover", id, mut)
+	end
+	s.dirty = true
+	return true
+end
+
+function Service.tryStarter(s)
+	if s.passes.Starter and not s.data.starterGiven then
+		if Service.add(s, "pillowton") then
+			s.data.starterGiven = true
+			Session.addCash(s, 5000)
+		else
+			Session.toast(s.player, "starterWait")
+		end
+	end
+end
+
+function Service.sell(s, slot)
+	local entry = s.data.creatures[slot]
+	if not entry or s.stolen[slot] or Creatures.ById[entry.id].rarity == "Exclusive" then
+		return
+	end
+	local price = Economy.sellPrice(entry, s.data.creatures)
+	s.data.creatures[slot] = nil
+	undisplay(s, slot)
+	Session.addCash(s, price)
+	Session.toast(s.player, "sold", Creatures.ById[entry.id].name, Economy.format(price))
+	Service.tryStarter(s)
+end
+
+-- ---------- PORTAGE ----------
+local function carry(s, id, mut, victim, slot)
+	local root = Session.root(s.player)
+	local model = makeModel(id, mut)
+	model:PivotTo(root.CFrame * CFrame.new(0, 3.2 + model:GetPivot().Y, 0))
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = root
+			w.Part1 = p
+			w.Parent = p
+			p.Anchored = false
+		end
+	end
+	model.Parent = workspace.Carried
+	s.carrying = { id = id, mut = mut, model = model, victim = victim, slot = slot }
+	s.lastPos = nil
+	s.dirty = true
+	Session.updateSpeed(s)
+end
+
+function Service.grab(player, model)
+	local s, info = Session.get(player), spawned[model]
+	local root = Session.root(player)
+	if not s or not info or not root or (root.Position - model:GetPivot().Position).Magnitude > 22 then
+		return
+	end
+	if s.carrying then
+		return Session.toast(player, "alreadyCarrying")
+	end
+	if not freeSlot(s) then
+		return Session.toast(player, "baseFull")
+	end
+	local zone = Config.Zones[info.zone]
+	if Economy.speed(s.data.speed) < zone.minSpeed then
+		return Session.toast(player, "needSpeed", zone.minSpeed)
+	end
+	removeSpawn(model)
+	carry(s, info.id, info.mut)
+	hooks.addNoise(zone.noise)
+	Session.tutorial(s, 0)
+end
+
+-- Lâche ce que porte le joueur ; une créature volée retourne chez son propriétaire.
+function Service.drop(s)
+	local c = s.carrying
+	if not c then
+		return nil
+	end
+	s.carrying = nil
+	c.model:Destroy()
+	if c.victim and c.victim.stolen[c.slot] == s then
+		c.victim.stolen[c.slot] = nil
+		if not c.victim.closed then
+			display(c.victim, c.slot)
+			Session.toast(c.victim.player, "returned", Creatures.ById[c.id].name)
+			c.victim.dirty = true
+		end
+	end
+	s.dirty = true
+	Session.updateSpeed(s)
+	return Creatures.ById[c.id].name
+end
+
+function Service.steal(player, victim, slot)
+	local s = Session.get(player)
+	local entry = victim.data.creatures[slot]
+	local root = Session.root(player)
+	if not s or s == victim or not entry or victim.stolen[slot] or victim.closed or not root then
+		return
+	end
+	if Creatures.ById[entry.id].rarity == "Exclusive" then
+		return Session.toast(player, "protected")
+	end
+	if (root.Position - victim.base.slots[tonumber(slot)].cf.Position).Magnitude > 20 then
+		return
+	end
+	if s.carrying then
+		return Session.toast(player, "alreadyCarrying")
+	end
+	if victim.lockedUntil > os.clock() then
+		return Session.toast(player, "baseLocked")
+	end
+	if victim.data.played < Config.NewbieProtection and victim.data.rebirths == 0 then
+		return Session.toast(player, "newbie")
+	end
+	if not freeSlot(s) then
+		return Session.toast(player, "baseFull")
+	end
+	victim.stolen[slot] = s
+	undisplay(victim, slot)
+	carry(s, entry.id, entry.mut, victim, slot)
+	victim.dirty = true
+	Session.toast(player, "stealing")
+	Session.toast(victim.player, "alarm", player.DisplayName, Creatures.ById[entry.id].name)
+	Session.Notify:FireClient(victim.player, "alarm")
+end
+
+function Service.deposit(s)
+	local c = s.carrying
+	if not c or not freeSlot(s) then
+		return
+	end
+	s.carrying = nil
+	c.model:Destroy()
+	local name = Creatures.ById[c.id].name
+	if c.victim then
+		if c.victim.closed or c.victim.stolen[c.slot] ~= s then
+			Session.updateSpeed(s)
+			return
+		end
+		c.victim.stolen[c.slot] = nil
+		c.victim.data.creatures[c.slot] = nil
+		c.victim.dirty = true
+		Session.toast(c.victim.player, "stolenFrom", s.player.DisplayName, name)
+	end
+	Service.add(s, c.id, c.mut)
+	Session.updateSpeed(s)
+	Session.toast(s.player, "placed", name, Economy.format(Economy.creatureIncome(c) * Economy.multiplier(s.data, s.passes, s.friends)))
+	Session.Notify:FireClient(s.player, "sound", "place")
+	Session.tutorial(s, 1)
+	return c.victim
+end
+
+-- Appelé AVANT la sauvegarde finale d'un joueur qui part.
+function Service.cleanup(s)
+	s.closed = true
+	Service.drop(s)
+	for slot, thief in table.clone(s.stolen) do
+		if thief.carrying and thief.carrying.victim == s then
+			thief.carrying.model:Destroy()
+			thief.carrying = nil
+			thief.dirty = true
+			Session.updateSpeed(thief)
+		end
+		s.stolen[slot] = nil
+	end
+	for slot in table.clone(s.displays) do
+		undisplay(s, slot)
+	end
+end
+
+return Service
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">DataService</string>
+          <string name="Source"><![CDATA[-- Sauvegarde : verrou de session (anti-duplication), réessais, sauvegarde auto.
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+
+local Data = {}
+local LOCK_EXPIRE = 900 -- un verrou plus vieux que ça vient d'un serveur planté
+local store, memory
+
+do
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore("PlayerData_v1")
+	end)
+	if ok then
+		store = result
+	end
+end
+
+local JOB = if game.JobId ~= "" then game.JobId else "studio"
+
+function Data.default()
+	return {
+		cash = 0, pot = 0, speed = 0, rebirths = 0, earned = 0,
+		creatures = {}, -- ["1"] = { id =, mut = } ; clés en texte pour un JSON stable
+		index = {}, codes = {}, receipts = {},
+		dailyDay = 0, dailyStreak = 0, tut = 0, played = 0, lastSeen = 0, starterGiven = false,
+	}
+end
+
+local function fill(data)
+	for k, v in Data.default() do
+		if data[k] == nil then
+			data[k] = v
+		end
+	end
+	return data
+end
+
+local function useMemory()
+	memory = memory or {}
+	return memory
+end
+
+-- Renvoie data, ou nil + raison
+function Data.load(userId, stillHere)
+	local key = "u_" .. userId
+	if memory or not store then
+		if not RunService:IsStudio() then
+			return nil, "datastore"
+		end
+		return fill(useMemory()[key] or {})
+	end
+	local reason = "datastore"
+	for attempt = 1, 8 do
+		if not stillHere() then
+			return nil, "left"
+		end
+		local lockedBy
+		local ok, result = pcall(function()
+			return store:UpdateAsync(key, function(old)
+				old = old or {}
+				lockedBy = nil
+				local lock = old.lock
+				if lock and lock.job ~= JOB and os.time() - lock.time < LOCK_EXPIRE then
+					lockedBy = lock.job
+					return nil -- annule l'écriture
+				end
+				old.lock = { job = JOB, time = os.time() }
+				old.data = old.data or {}
+				return old
+			end)
+		end)
+		if ok and result and not lockedBy then
+			return fill(result.data)
+		end
+		if not ok and RunService:IsStudio() then
+			warn("[Data] API DataStore inaccessible dans Studio : sauvegarde en mémoire. (" .. tostring(result) .. ")")
+			return fill(useMemory()[key] or {})
+		end
+		reason = if lockedBy then "locked" else "datastore"
+		task.wait(math.min(2 * attempt, 8))
+	end
+	return nil, reason
+end
+
+function Data.save(userId, data, release)
+	local key = "u_" .. userId
+	data.lastSeen = os.time()
+	if memory or not store then
+		if not RunService:IsStudio() then
+			return false
+		end
+		useMemory()[key] = data
+		return true
+	end
+	for attempt = 1, 4 do
+		local lost = false
+		local ok, err = pcall(function()
+			store:UpdateAsync(key, function(old)
+				old = old or {}
+				if old.lock and old.lock.job ~= JOB then
+					lost = true
+					return nil -- un autre serveur a repris ce joueur : ne rien écraser
+				end
+				old.data = data
+				old.lock = if release then nil else { job = JOB, time = os.time() }
+				return old
+			end)
+		end)
+		if ok then
+			return not lost
+		end
+		warn("[Data] échec de sauvegarde (" .. attempt .. ") : " .. tostring(err))
+		task.wait(attempt)
+	end
+	return false
+end
+
+return Data
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">GiantService</string>
+          <string name="Source"><![CDATA[-- Le géant : sommeil -> avertissement -> réveil. L'état est diffusé via des attributs du Workspace.
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+local Map = require(script.Parent.MapBuilder)
+local Session = require(script.Parent.Session)
+local CreatureService = require(script.Parent.CreatureService)
+
+local G = Config.Giant
+local Giant = { event = nil }
+local rng = Random.new()
+local state, since, noise, sleepFor = "Sleep", 0, 0, G.SleepMax
+local sedatedUntil, forced = 0, false
+local anchors = {}
+
+local function set(new)
+	state, since = new, os.clock()
+	workspace:SetAttribute("GiantState", new)
+	workspace:SetAttribute("GiantSince", workspace:GetServerTimeNow())
+end
+
+function Giant.start()
+	noise, sleepFor = 0, rng:NextNumber(G.SleepMin, G.SleepMax)
+	set("Sleep")
+end
+
+function Giant.state()
+	return state
+end
+
+function Giant.addNoise(n)
+	if state == "Sleep" and os.clock() > sedatedUntil then
+		noise += n
+	end
+end
+
+function Giant.wake()
+	forced = true
+	sedatedUntil = 0
+end
+
+function Giant.sedate(seconds)
+	sedatedUntil = math.max(sedatedUntil, os.clock()) + seconds
+	forced = false
+	noise = 0
+	if state ~= "Sleep" then
+		Giant.start()
+	end
+end
+
+function Giant.sendHome(s, reason)
+	local root = Session.root(s.player)
+	if not root then
+		return
+	end
+	Session.Notify:FireAllClients("zap", root.Position, reason)
+	local lost = CreatureService.drop(s)
+	Session.toast(s.player, reason)
+	if lost then
+		Session.toast(s.player, "caughtLoot", lost)
+	end
+	Session.teleport(s.player, s.base.spawn)
+end
+
+function Giant.step(dt)
+	local now = os.clock()
+	local t = now - since
+	if state == "Sleep" then
+		if now < sedatedUntil then
+			noise = 0
+		else
+			local factor = if Giant.event and Giant.event.sleep then Giant.event.sleep else 1
+			noise += dt / (sleepFor * factor) * 100
+		end
+		if (noise >= 100 and t >= G.MinSleep) or forced then
+			forced = false
+			noise = 100
+			set("Warn")
+		end
+		workspace:SetAttribute("Noise", math.floor(math.min(noise, 100)))
+		workspace:SetAttribute("Sedated", now < sedatedUntil)
+	elseif state == "Warn" then
+		if t >= G.Warning then
+			anchors = {}
+			set("Awake")
+		end
+	elseif state == "Awake" then
+		if t >= G.Awake then
+			Giant.start()
+		elseif t >= G.Grace then
+			for player, s in Session.byPlayer do
+				local root = Session.root(player)
+				if root and Map.zoneAt(root.Position) > 0 then
+					local flat = Vector3.new(root.Position.X, 0, root.Position.Z)
+					local anchor = anchors[player]
+					if not anchor then
+						anchors[player] = flat
+					elseif (flat - anchor).Magnitude > G.MoveTolerance then
+						anchors[player] = nil
+						Giant.sendHome(s, "caughtGiant")
+					end
+				else
+					anchors[player] = nil
+				end
+			end
+		end
+	end
+end
+
+return Giant
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="13">
+        <Properties>
+          <string name="Name">Main</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[-- Point d'entrée du serveur : connexion des joueurs et boucle de jeu.
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+local Economy = require(Shared.Economy)
+
+local Map = require(script.Parent.MapBuilder)
+local Session = require(script.Parent.Session)
+local Data = require(script.Parent.DataService)
+local CreatureService = require(script.Parent.CreatureService)
+local Giant = require(script.Parent.GiantService)
+local Shop = require(script.Parent.ShopService)
+
+Map.build()
+CreatureService.init({
+	addNoise = Giant.addNoise,
+	event = function()
+		return Giant.event
+	end,
+})
+Giant.start()
+Shop.init()
+
+-- ---------- OREILLER ----------
+local function givePillow(s)
+	local backpack = s.player:FindFirstChildOfClass("Backpack")
+	local char = s.player.Character
+	if not backpack or not char then
+		return
+	end
+	for _, holder in { backpack, char } do
+		local old = holder:FindFirstChild("Pillow")
+		if old then
+			old:Destroy()
+		end
+	end
+	local tool = Instance.new("Tool")
+	tool.Name = "Pillow"
+	tool.ToolTip = "Bonk!"
+	tool.CanBeDropped = false
+	tool.Grip = CFrame.new(0, -1.6, 0)
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = Vector3.new(2.4, 3.4, 0.9)
+	handle.Color = if s.passes.VIP then Color3.fromRGB(255, 205, 60) else Color3.fromRGB(250, 248, 255)
+	handle.Material = if s.passes.VIP then Enum.Material.Foil else Enum.Material.Fabric
+	handle.Massless = true
+	handle.CanCollide = false
+	handle.Parent = tool
+	tool.Activated:Connect(function()
+		local now = os.clock()
+		local root = Session.root(s.player)
+		if not root or now - s.lastSwing < 0.9 then
+			return
+		end
+		s.lastSwing = now
+		local anim = Instance.new("StringValue") -- déclenche l'animation de frappe par défaut
+		anim.Name = "toolanim"
+		anim.Value = "Slash"
+		anim.Parent = tool
+		for other, o in Session.byPlayer do
+			local oroot = other ~= s.player and Session.root(other)
+			if oroot then
+				local offset = oroot.Position - root.Position
+				local front = offset.Magnitude < 4 or root.CFrame.LookVector:Dot(offset.Unit) > 0.2
+				if offset.Magnitude < 11 and front then
+					-- on ne bouscule que les voleurs et les intrus : pas de harcèlement gratuit
+					local thief = o.carrying and o.carrying.victim
+					if thief or Map.insideBase(s.base, oroot.Position) then
+						if thief then
+							CreatureService.drop(o)
+							Session.toast(s.player, "saved")
+						end
+						local dir = Vector3.new(offset.X, 0, offset.Z)
+						dir = if dir.Magnitude > 0.1 then dir.Unit else root.CFrame.LookVector
+						o.lastPos = nil
+						o.teleportedAt = now
+						Session.Notify:FireClient(other, "knock", dir * 60 + Vector3.new(0, 38, 0))
+						Session.toast(other, "hitYou", s.player.DisplayName)
+					end
+				end
+			end
+		end
+	end)
+	tool.Parent = backpack
+end
+
+local function nameTag(s, char)
+	local head = char:WaitForChild("Head", 5)
+	if not head or not s.passes.VIP or head:FindFirstChild("VipTag") then
+		return
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "VipTag"
+	gui.Size = UDim2.fromScale(5, 1.2)
+	gui.StudsOffset = Vector3.new(0, 3.2, 0)
+	gui.MaxDistance = 80
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.Text = "👑 VIP"
+	t.TextColor3 = Color3.fromRGB(255, 210, 60)
+	t.TextStrokeTransparency = 0.2
+	t.Parent = gui
+	gui.Parent = head
+end
+
+-- ---------- BASES ----------
+local function freeBase()
+	for _, b in Map.bases do
+		if not b.owner then
+			return b
+		end
+	end
+	return nil
+end
+
+local function setShield(base, on)
+	base.shield.CanCollide = on
+	base.shield.Transparency = if on then 0.1 else 1
+	base.model:SetAttribute("Locked", on)
+end
+
+local function lockBase(s)
+	local time = if s.passes.LongLock then Config.LockTimePass else Config.LockTime
+	s.lockedUntil = os.clock() + time
+	setShield(s.base, true)
+	Session.toast(s.player, "locked", time)
+	-- expulse les intrus (et récupère ce qu'ils volaient)
+	for other, o in Session.byPlayer do
+		local root = o ~= s and Session.root(other)
+		if root and Map.insideBase(s.base, root.Position) then
+			if o.carrying and o.carrying.victim == s then
+				CreatureService.drop(o)
+			end
+			Session.teleport(other, o.base.spawn)
+		end
+	end
+end
+
+local function collect(s)
+	local amount = math.floor(s.data.pot)
+	if amount < 1 or os.clock() - (s.lastCollect or 0) < 3 then
+		return
+	end
+	s.lastCollect = os.clock()
+	s.data.pot -= amount
+	Session.addCash(s, amount)
+	Session.Notify:FireClient(s.player, "cash", amount)
+	Session.tutorial(s, 2)
+end
+
+-- ---------- JOUEURS ----------
+local function onCharacter(s, char)
+	local hum = char:WaitForChild("Humanoid", 10)
+	if not hum or not char:WaitForChild("HumanoidRootPart", 10) or s.closed then
+		return
+	end
+	task.wait() -- laisse Roblox placer le personnage avant de le déplacer
+	Session.teleport(s.player, s.base.spawn)
+	Session.updateSpeed(s)
+	givePillow(s)
+	hum.Died:Connect(function()
+		CreatureService.drop(s)
+	end)
+	nameTag(s, char)
+end
+
+local function countFriends()
+	local list = Players:GetPlayers()
+	for _, p in list do
+		task.spawn(function()
+			local n = 0
+			for _, q in list do
+				if p ~= q then
+					local ok, yes = pcall(function()
+						return p:IsFriendsWithAsync(q.UserId)
+					end)
+					if ok and yes then
+						n += 1
+					end
+				end
+			end
+			local s = Session.get(p)
+			if s and s.friends ~= n then
+				s.friends = n
+				s.dirty = true
+			end
+		end)
+	end
+end
+
+local joining = {}
+local function onPlayer(player)
+	if joining[player] or Session.byPlayer[player] then
+		return
+	end
+	joining[player] = true
+	local data, reason = Data.load(player.UserId, function()
+		return player.Parent ~= nil
+	end)
+	joining[player] = nil
+	if not data then
+		if reason ~= "left" then
+			-- mieux vaut faire rejoindre que d'écraser une sauvegarde
+			player:Kick("Your save could not be loaded. Please rejoin! / Sauvegarde inaccessible, rejoins le jeu !")
+		end
+		return
+	end
+	local base = freeBase()
+	if not player.Parent or not base then
+		Data.save(player.UserId, data, true)
+		if player.Parent then
+			player:Kick("Server full / Serveur plein")
+		end
+		return
+	end
+	base.owner = player
+	local s = {
+		player = player, data = data, base = base, passes = {}, friends = 0,
+		stolen = {}, displays = {}, lockedUntil = 0, lastSwing = 0, dirty = true, lastSave = os.clock(),
+	}
+	Session.byPlayer[player] = s
+	base.model:SetAttribute("OwnerId", player.UserId)
+	base.nameText.Text = player.DisplayName
+	s.onVip = function()
+		givePillow(s)
+		if player.Character then
+			nameTag(s, player.Character)
+		end
+	end
+
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, name in { "Cash", "Rebirths" } do
+		local v = Instance.new(if name == "Cash" then "StringValue" else "IntValue")
+		v.Name = name
+		v.Parent = stats
+	end
+	stats.Parent = player
+	s.stats = stats
+
+	CreatureService.showAll(s)
+	player.CharacterAdded:Connect(function(char)
+		CreatureService.drop(s)
+		onCharacter(s, char)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, s, player.Character)
+	end
+	task.spawn(function()
+		Shop.loadPasses(s)
+		if s.closed then
+			return
+		end
+		if data.lastSeen > 0 then
+			local away = math.clamp(os.time() - data.lastSeen, 0, Config.OfflineMaxHours * 3600)
+			local gain = math.floor(Economy.income(data, s.passes, 0) * away * Config.OfflineRate)
+			if away > 120 and gain > 0 then
+				data.pot += gain
+				Session.toast(player, "offline", Economy.format(gain))
+			end
+		end
+		Session.push(s)
+		pcall(function()
+			game:GetService("AnalyticsService"):LogOnboardingFunnelStepEvent(player, 1, "Joined")
+		end)
+	end)
+	countFriends()
+end
+
+local saving = 0 -- sauvegardes finales en cours
+local function closeSession(player)
+	local s = Session.byPlayer[player]
+	if not s then
+		return
+	end
+	CreatureService.cleanup(s)
+	Session.byPlayer[player] = nil
+	local b = s.base
+	b.owner = nil
+	b.model:SetAttribute("OwnerId", nil)
+	b.nameText.Text = "…"
+	b.coinText.Text = "$0"
+	b.lockText.Text = "🔓"
+	setShield(b, false)
+	saving += 1
+	Data.save(player.UserId, s.data, true)
+	saving -= 1
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+Players.PlayerRemoving:Connect(function(player)
+	closeSession(player)
+	countFriends()
+end)
+for _, p in Players:GetPlayers() do
+	task.spawn(onPlayer, p)
+end
+game:BindToClose(function()
+	for _, p in Players:GetPlayers() do
+		task.spawn(closeSession, p)
+	end
+	local start = os.clock()
+	while saving > 0 and os.clock() - start < 25 do
+		task.wait(0.1)
+	end
+end)
+
+-- ---------- ACTIONS DU CLIENT ----------
+local Actions = {}
+
+function Actions.speed(s)
+	local cost = Economy.speedCost(s.data.speed)
+	if s.data.speed >= Config.MaxSpeedLevel then
+		return
+	end
+	if s.data.cash < cost then
+		return Session.toast(s.player, "noCash")
+	end
+	s.data.cash -= cost
+	s.data.speed += 1
+	s.dirty = true
+	Session.updateSpeed(s)
+	Session.Notify:FireClient(s.player, "sound", "upgrade")
+	Session.tutorial(s, 3)
+end
+
+function Actions.rebirth(s)
+	local cost = Economy.rebirthCost(s.data.rebirths)
+	if s.data.cash < cost then
+		return Session.toast(s.player, "noCash")
+	end
+	s.data.cash = 0
+	s.data.speed = 0
+	s.data.rebirths += 1
+	s.dirty = true
+	Session.updateSpeed(s)
+	CreatureService.refreshSlots(s)
+	CreatureService.tryStarter(s)
+	Session.toast(s.player, "rebirthDone", s.data.rebirths)
+	Session.Notify:FireClient(s.player, "sound", "rebirth")
+end
+
+function Actions.buy(s, key)
+	if type(key) == "string" then
+		Shop.buy(s, key)
+	end
+end
+
+function Actions.code(s, text)
+	Shop.redeem(s, text)
+end
+
+function Actions.daily(s)
+	Shop.daily(s)
+end
+
+function Actions.orb(s)
+	-- signalé par le client (positions fluides) ; mentir ne ferait que pénaliser le joueur lui-même
+	local root = Session.root(s.player)
+	if root and Map.zoneAt(root.Position) > 1 and Giant.state() ~= "Awake" then
+		Giant.sendHome(s, "caughtOrb")
+	end
+end
+
+Session.Action.OnServerEvent:Connect(function(player, name, arg)
+	local s = Session.get(player)
+	local fn = type(name) == "string" and Actions[name]
+	if not s or not fn or s.closed then
+		return
+	end
+	-- limite de débit : 12 actions par seconde
+	local now = os.clock()
+	if now - (s.actWindow or 0) > 1 then
+		s.actWindow, s.actCount = now, 0
+	end
+	s.actCount += 1
+	if s.actCount <= 12 then
+		fn(s, arg)
+	end
+end)
+
+-- ---------- BOUCLES ----------
+local function fast(dt)
+	local now = os.clock()
+	Giant.step(dt)
+	for player, s in Session.byPlayer do
+		local root = Session.root(player)
+		if root then
+			local pos = root.Position
+			-- anti-téléportation, seulement quand on porte quelque chose
+			if s.carrying and s.lastPos and now - (s.teleportedAt or 0) > 2 then
+				local d = Vector3.new(pos.X - s.lastPos.X, 0, pos.Z - s.lastPos.Z).Magnitude
+				if d > Economy.speed(s.data.speed) * dt * 2 + 25 then
+					Giant.sendHome(s, "caughtOrb")
+				end
+			end
+			s.lastPos = pos
+			if Map.insideBase(s.base, pos) then
+				if s.carrying then
+					local victim = CreatureService.deposit(s)
+					if victim then
+						-- vol réussi : on sauvegarde les deux joueurs tout de suite
+						for _, x in { s, victim } do
+							if not x.closed then
+								task.spawn(Data.save, x.player.UserId, x.data)
+							end
+						end
+					end
+				end
+				local p = s.base.cf:PointToObjectSpace(pos)
+				if math.abs(p.X) < 5.5 and math.abs(p.Z + 20) < 5.5 then
+					collect(s)
+				elseif math.abs(p.X) < 4.5 and math.abs(p.Z + 8) < 4.5 and s.lockedUntil < now then
+					lockBase(s)
+				end
+			end
+		else
+			s.lastPos = nil
+		end
+		if s.dirty and now - (s.lastPush or 0) > 0.2 then
+			s.lastPush = now
+			Session.push(s)
+		end
+	end
+end
+
+local function slow(dt)
+	local now = os.clock()
+	for player, s in Session.byPlayer do
+		s.data.played += dt
+		local income = Session.income(s) * dt
+		if s.passes.AutoCollect then
+			Session.addCash(s, income + s.data.pot)
+			s.data.pot = 0
+			if income > 0 then
+				Session.tutorial(s, 2)
+			end
+		else
+			s.data.pot += income
+		end
+		s.dirty = true
+		s.base.coinText.Text = "$" .. Economy.format(s.data.pot)
+		local left = math.ceil(s.lockedUntil - now)
+		if left > 0 then
+			s.base.lockText.Text = "🔒 " .. left
+		elseif s.base.model:GetAttribute("Locked") then
+			setShield(s.base, false)
+			s.base.lockText.Text = "🔓"
+		end
+		s.stats.Cash.Value = "$" .. Economy.format(s.data.cash)
+		s.stats.Rebirths.Value = s.data.rebirths
+		if now - s.lastSave > 90 then
+			s.lastSave = now
+			task.spawn(Data.save, player.UserId, s.data)
+		end
+	end
+end
+
+local function loop(interval, fn)
+	task.spawn(function()
+		local last = os.clock()
+		while true do
+			task.wait(interval)
+			local now = os.clock()
+			local ok, err = xpcall(fn, debug.traceback, now - last)
+			last = now
+			if not ok then
+				warn("[Boucle] " .. tostring(err))
+			end
+		end
+	end)
+end
+loop(0.1, fast)
+loop(1, slow)
+loop(2, CreatureService.spawnStep)
+
+-- ---------- ÉVÉNEMENTS ----------
+task.spawn(function()
+	local i = math.random(#Config.Events)
+	while true do
+		workspace:SetAttribute("NextEvent", workspace:GetServerTimeNow() + Config.EventEvery)
+		task.wait(Config.EventEvery)
+		local e = Config.Events[i]
+		i = i % #Config.Events + 1
+		Giant.event = e
+		workspace:SetAttribute("Event", e.key)
+		workspace:SetAttribute("EventEnds", workspace:GetServerTimeNow() + Config.EventDuration)
+		Session.toastAll("eventStart", "@" .. e.key)
+		task.wait(Config.EventDuration)
+		Giant.event = nil
+		workspace:SetAttribute("Event", nil)
+	end
+end)
+
+-- ---------- CLASSEMENT MONDIAL ----------
+task.spawn(function()
+	local ok, top = pcall(function()
+		return DataStoreService:GetOrderedDataStore("TopEarned_v1")
+	end)
+	if not ok then
+		return
+	end
+	local names = {}
+	while true do
+		if not RunService:IsStudio() then
+			for player, s in table.clone(Session.byPlayer) do
+				pcall(function()
+					top:SetAsync(tostring(player.UserId), math.floor(math.min(s.data.earned, 9e15)))
+				end)
+			end
+		end
+		pcall(function()
+			local lines = { "🏆 TOP EARNERS" }
+			for rank, e in top:GetSortedAsync(false, 10):GetCurrentPage() do
+				if not names[e.key] then
+					local good, name = pcall(Players.GetNameFromUserIdAsync, Players, tonumber(e.key))
+					names[e.key] = if good then name else "?"
+				end
+				table.insert(lines, rank .. ". " .. names[e.key] .. " — $" .. Economy.format(e.value))
+			end
+			Map.boardText.Text = table.concat(lines, "\n")
+		end)
+		task.wait(120)
+	end
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="14">
+        <Properties>
+          <string name="Name">MapBuilder</string>
+          <string name="Source"><![CDATA[-- Génère toute la carte au démarrage du serveur : place centrale, bases, vallée, géant.
+local Lighting = game:GetService("Lighting")
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+
+local Map = { bases = {} }
+
+local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
+local rgb = Color3.fromRGB
+local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
+local rng = Random.new(7)
+
+local function part(parent, props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	for k, v in props do
+		p[k] = v
+	end
+	p.Parent = parent
+	return p
+end
+
+local function deco(parent, props)
+	props.CanCollide = false
+	props.CanTouch = false
+	props.CanQuery = false
+	return part(parent, props)
+end
+
+local function sign(target, face, text, color)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 25
+	gui.LightInfluence = 0
+	local t = Instance.new("TextLabel")
+	t.Name = "Text"
+	t.Size = UDim2.fromScale(0.94, 0.86)
+	t.Position = UDim2.fromScale(0.03, 0.07)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.Text = text
+	t.TextColor3 = color or Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.4
+	t.Parent = gui
+	gui.Parent = target
+	return t
+end
+
+local function lighting()
+	Lighting.ClockTime = 17.4
+	Lighting.Brightness = 2.4
+	Lighting.Ambient = rgb(126, 112, 160)
+	Lighting.OutdoorAmbient = rgb(150, 136, 180)
+	Lighting.GlobalShadows = true
+	local atm = Instance.new("Atmosphere")
+	atm.Density = 0.22
+	atm.Color = rgb(255, 205, 225)
+	atm.Decay = rgb(150, 110, 190)
+	atm.Haze = 1.2
+	atm.Parent = Lighting
+	local bloom = Instance.new("BloomEffect")
+	bloom.Intensity = 0.4
+	bloom.Threshold = 1.6
+	bloom.Parent = Lighting
+end
+
+local function plaza(root)
+	local f = Instance.new("Folder")
+	f.Name = "Plaza"
+	f.Parent = root
+	part(f, { Name = "Grass", Size = V(260, 8, 260), CFrame = C(0, -4, 125), Color = rgb(136, 214, 128), Material = Enum.Material.Grass })
+	part(f, { Name = "Path", Size = V(44, 0.4, 230), CFrame = C(0, 0, 113), Color = rgb(255, 236, 205) })
+	for z = 10, 220, 14 do
+		deco(f, { Name = "Tile", Size = V(40, 0.1, 6), CFrame = C(0, 0.22, z), Color = rgb(255, 224, 184) })
+	end
+	-- ligne de sécurité
+	part(f, { Name = "SafeLine", Size = V(Config.ValleyHalfWidth * 2, 0.5, 5), CFrame = C(0, 0.05, 2), Color = rgb(90, 255, 150), Material = Enum.Material.Neon })
+	local arch = part(f, { Name = "Arch", Size = V(76, 11, 2), CFrame = C(0, 25, 4), Color = rgb(94, 72, 160) })
+	for _, x in { -36, 36 } do
+		part(f, { Name = "Post", Size = V(5, 26, 5), CFrame = C(x, 13, 4), Color = rgb(122, 96, 196) })
+		deco(f, { Name = "Lamp", Shape = BALL, Size = V(7, 7, 7), CFrame = C(x, 33, 4), Color = rgb(255, 230, 140), Material = Enum.Material.Neon })
+	end
+	sign(arch, Enum.NormalId.Back, "🤫 SHHH… DON'T WAKE THE GIANT!", rgb(255, 240, 170))
+	sign(arch, Enum.NormalId.Front, "✅ SAFE ZONE", rgb(150, 255, 180))
+	-- limites
+	for _, w in { { V(2, 60, 260), C(-130, 30, 125) }, { V(2, 60, 260), C(130, 30, 125) }, { V(260, 60, 2), C(0, 30, 255) }, { V(70, 60, 2), C(-95, 30, -1) }, { V(70, 60, 2), C(95, 30, -1) } } do
+		part(f, { Name = "Bound", Size = w[1], CFrame = w[2], Transparency = 1 })
+	end
+	-- arbres-nuages
+	for _, p in { { -118, 14 }, { 118, 14 }, { -118, 200 }, { 118, 200 }, { -70, 236 }, { 70, 236 }, { -100, 232 }, { 100, 232 }, { -40, 240 }, { 40, 240 } } do
+		part(f, { Name = "Trunk", Size = V(3, 12, 3), CFrame = C(p[1], 6, p[2]), Color = rgb(150, 104, 84) })
+		for i = 1, 4 do
+			local s = rng:NextNumber(8, 12)
+			deco(f, { Name = "Leaf", Shape = BALL, Size = V(s, s, s), CFrame = C(p[1] + rng:NextNumber(-4, 4), 13 + i * 1.5, p[2] + rng:NextNumber(-4, 4)), Color = if i % 2 == 0 then rgb(255, 178, 214) else rgb(255, 204, 228) })
+		end
+	end
+	-- classement mondial
+	local board = part(f, { Name = "Leaderboard", Size = V(34, 26, 2), CFrame = C(0, 17, 232), Color = rgb(58, 44, 104) })
+	part(f, { Name = "BoardBase", Size = V(38, 4, 6), CFrame = C(0, 2, 232), Color = rgb(122, 96, 196) })
+	Map.boardText = sign(board, Enum.NormalId.Front, "🏆 TOP EARNERS", rgb(255, 236, 160))
+	Map.boardText.TextYAlignment = Enum.TextYAlignment.Top
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Size = V(16, 1, 16)
+	spawn.CFrame = C(0, 0.3, 205)
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Color = rgb(190, 160, 255)
+	spawn.Material = Enum.Material.SmoothPlastic
+	spawn.Parent = f
+end
+
+local HUES = { rgb(255, 128, 128), rgb(255, 178, 92), rgb(250, 220, 96), rgb(130, 220, 130), rgb(100, 214, 220), rgb(110, 160, 255), rgb(182, 134, 255), rgb(255, 140, 210) }
+
+local function base(root, i)
+	local side = if i % 2 == 1 then -1 else 1
+	local z = 36 + math.floor((i - 1) / 2) * 47
+	local pos = V(side * 62, 0, z)
+	local cf = CFrame.lookAt(pos, V(0, 0, z))
+	local color = HUES[(i - 1) % #HUES + 1]
+	local m = Instance.new("Model")
+	m.Name = "Base" .. i
+	m.Parent = root
+	local function at(x, y, zz)
+		return cf * C(x, y, zz)
+	end
+	local floor = part(m, { Name = "Floor", Size = V(42, 1, 56), CFrame = at(0, 0, 0), Color = color:Lerp(Color3.new(1, 1, 1), 0.6) })
+	deco(m, { Name = "Rug", Size = V(13, 0.2, 54), CFrame = at(0, 0.55, 0), Color = color })
+	for _, x in { -20.5, 20.5 } do
+		part(m, { Name = "Wall", Size = V(1.5, 9, 56), CFrame = at(x, 5, 0), Color = color })
+		deco(m, { Name = "Trim", Size = V(2.2, 1, 56.4), CFrame = at(x, 9.8, 0), Color = Color3.new(1, 1, 1) })
+		part(m, { Name = "Pillar", Size = V(3, 15, 3), CFrame = at(x, 7.5, -27), Color = Color3.new(1, 1, 1) })
+	end
+	-- tête de lit : chaque base est un grand lit
+	part(m, { Name = "Headboard", Size = V(42, 15, 2), CFrame = at(0, 7.5, 28), Color = color:Lerp(Color3.new(0, 0, 0), 0.15) })
+	for _, x in { -9, 9 } do
+		deco(m, { Name = "Pillow", Size = V(14, 7, 3), CFrame = at(x, 9, 26) * A(math.rad(-14), 0, 0), Color = Color3.new(1, 1, 1) })
+	end
+	local nameBoard = part(m, { Name = "NameBoard", Size = V(44, 6, 1.5), CFrame = at(0, 17, -27), Color = color:Lerp(Color3.new(0, 0, 0), 0.35) })
+	local shield = part(m, { Name = "Shield", Size = V(40, 14, 0.6), CFrame = at(0, 7.5, -27), Color = rgb(120, 220, 255), Material = Enum.Material.ForceField, Transparency = 1, CanCollide = false })
+	local coin = deco(m, { Name = "CoinPad", Size = V(9, 0.5, 9), CFrame = at(0, 0.75, -20), Color = rgb(255, 208, 60), Material = Enum.Material.Neon })
+	local lock = deco(m, { Name = "LockPad", Size = V(7, 0.5, 7), CFrame = at(0, 0.75, -8), Color = rgb(110, 190, 255), Material = Enum.Material.Neon })
+
+	local function floating(p, name, text, c)
+		local gui = Instance.new("BillboardGui")
+		gui.Name = name
+		gui.Size = UDim2.fromScale(11, 3)
+		gui.StudsOffsetWorldSpace = V(0, 4, 0)
+		gui.MaxDistance = 130
+		gui.LightInfluence = 0
+		gui.Adornee = p
+		local t = Instance.new("TextLabel")
+		t.Name = "Text"
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.FredokaOne
+		t.TextScaled = true
+		t.Text = text
+		t.TextColor3 = c
+		t.TextStrokeTransparency = 0.2
+		t.Parent = gui
+		gui.Parent = p
+		return t
+	end
+
+	local slots = {}
+	for s = 1, Config.MaxSlots do
+		local col = if s % 2 == 1 then -1 else 1
+		local row = math.floor((s - 1) / 2)
+		local scf = at(col * 13.5, 1, -20 + row * 7) * A(0, math.rad(col * 90), 0)
+		-- chaque créature regarde l'allée centrale
+		local pad = deco(m, { Name = "Slot" .. s, Size = V(5.6, 0.8, 5.6), CFrame = scf * C(0, -0.1, 0), Color = Color3.new(1, 1, 1), Transparency = 0.2 })
+		slots[s] = { cf = scf * C(0, 0.3, 0), pad = pad }
+	end
+	Map.bases[i] = {
+		index = i, model = m, cf = cf, floor = floor, shield = shield, slots = slots,
+		coin = coin, lock = lock, color = color,
+		coinText = floating(coin, "CoinLabel", "$0", rgb(255, 240, 140)),
+		lockText = floating(lock, "LockLabel", "🔓", rgb(190, 230, 255)),
+		nameText = sign(nameBoard, Enum.NormalId.Front, "…"),
+		spawn = cf * C(0, 4, -34) * A(0, math.rad(side * -90), 0),
+	}
+end
+
+local function zone(root, i, info)
+	local L, W = Config.ZoneLength, Config.ValleyHalfWidth
+	local z0 = -(i - 1) * L
+	local zc = z0 - L / 2
+	local f = Instance.new("Folder")
+	f.Name = "Zone" .. i
+	f.Parent = root
+	part(f, { Name = "Ground", Size = V(W * 2, 8, L), CFrame = C(0, -4, zc), Color = info.ground })
+	deco(f, { Name = "Gate", Size = V(W * 2, 0.3, 2.5), CFrame = C(0, 0.1, z0 - 1.5), Color = info.accent, Material = Enum.Material.Neon })
+	-- panneaux de zone
+	local board = part(f, { Name = "ZoneSign", Size = V(26, 9, 1.2), CFrame = C(-W + 15, 14, z0 - 4) * A(0, math.rad(20), 0), Color = info.accent:Lerp(Color3.new(0, 0, 0), 0.45) })
+	part(f, { Name = "SignPost", Size = V(1.5, 10, 1.5), CFrame = C(-W + 15, 5, z0 - 4.5), Color = rgb(120, 92, 82) })
+	sign(board, Enum.NormalId.Back, info.name .. "\n⚡ " .. info.minSpeed, Color3.new(1, 1, 1))
+	-- falaises
+	for _, side in { -1, 1 } do
+		part(f, { Name = "Cliff", Size = V(24, 50, L), CFrame = C(side * (W + 12), 17, zc), Color = info.accent:Lerp(info.ground, 0.4) })
+		part(f, { Name = "CliffTop", Size = V(28, 5, L), CFrame = C(side * (W + 13), 43, zc), Color = info.ground })
+		for k = 0, 4 do
+			local s = rng:NextNumber(12, 24)
+			part(f, { Name = "Rock", Size = V(s * 0.5, s * 1.6, s), CFrame = C(side * (W + 1), s * 0.5, z0 - 15 - k * 30) * A(0, rng:NextNumber(-0.4, 0.4), 0), Color = info.accent:Lerp(info.ground, rng:NextNumber(0.2, 0.7)) })
+		end
+	end
+	-- décor propre à chaque zone, hors du chemin central
+	for k = 1, 14 do
+		local side = if k % 2 == 0 then 1 else -1
+		local x = side * rng:NextNumber(36, W - 6)
+		local z = z0 - 10 - (k - 1) * (L - 20) / 13
+		if i == 1 then
+			deco(f, { Name = "Stem", Size = V(0.5, 3, 0.5), CFrame = C(x, 1.5, z), Color = rgb(70, 160, 80) })
+			deco(f, { Name = "Flower", Shape = BALL, Size = V(2.4, 2.4, 2.4), CFrame = C(x, 3.6, z), Color = HUES[k % #HUES + 1] })
+		elseif i == 2 then
+			part(f, { Name = "Stick", Size = V(0.9, 9, 0.9), CFrame = C(x, 4.5, z), Color = Color3.new(1, 1, 1) })
+			deco(f, { Name = "Lolly", Shape = CYL, Size = V(1.4, 7, 7), CFrame = C(x, 11, z) * A(0, math.rad(90), 0), Color = HUES[k % #HUES + 1] })
+		elseif i == 3 then
+			local h = rng:NextNumber(6, 15)
+			part(f, { Name = "Ice", Size = V(4, h, 4), CFrame = C(x, h / 2 - 1, z) * A(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 3), 0), Color = rgb(170, 226, 255), Material = Enum.Material.Ice, Transparency = 0.2 })
+		elseif i == 4 then
+			local s = rng:NextNumber(8, 14)
+			deco(f, { Name = "Lava", Shape = CYL, Size = V(0.5, s, s), CFrame = C(x, 0.1, z) * A(0, 0, math.rad(90)), Color = rgb(255, 110, 30), Material = Enum.Material.Neon })
+			part(f, { Name = "Basalt", Size = V(4, 6, 4), CFrame = C(x + side * 5, 2, z) * A(0.2, k, 0.1), Color = rgb(52, 36, 42) })
+		elseif i == 5 then
+			local h = rng:NextNumber(7, 16)
+			part(f, { Name = "Crystal", Size = V(2.6, h, 2.6), CFrame = C(x, h / 2 - 1, z) * A(rng:NextNumber(-0.4, 0.4), k, rng:NextNumber(-0.4, 0.4)), Color = if k % 3 == 0 then rgb(255, 140, 230) else info.accent, Material = Enum.Material.Neon, Transparency = 0.15 })
+		else
+			local h = rng:NextNumber(10, 22)
+			part(f, { Name = "Thorn", Size = V(2, h, 2), CFrame = C(x, h / 2 - 1, z) * A(rng:NextNumber(-0.3, 0.3), k, side * 0.3), Color = rgb(24, 18, 46) })
+			deco(f, { Name = "Star", Shape = BALL, Size = V(1.6, 1.6, 1.6), CFrame = C(x, h + 3, z), Color = info.accent, Material = Enum.Material.Neon })
+		end
+	end
+end
+
+local function giant(root)
+	local z = -#Config.Zones * Config.ZoneLength
+	local m = Instance.new("Model")
+	m.Name = "Giant"
+	m.Parent = root
+	local skin, skin2 = rgb(150, 206, 160), rgb(118, 176, 132)
+	local pj, pj2 = rgb(96, 112, 214), rgb(240, 240, 255)
+	part(m, { Name = "BackGround", Size = V(400, 8, 260), CFrame = C(0, -4.1, z - 130), Color = rgb(64, 50, 110) })
+	part(m, { Name = "EndWall", Size = V(200, 80, 2), CFrame = C(0, 40, z - 2), Transparency = 1 })
+	-- il est allongé sur le ventre, la tête posée sur les bras, face à la vallée
+	deco(m, { Name = "Torso", Shape = BALL, Size = V(230, 230, 230), CFrame = C(0, 10, z - 210), Color = pj })
+	for i = -2, 2 do
+		deco(m, { Name = "Button", Shape = BALL, Size = V(16, 16, 16), CFrame = C(i * 34, 122 - math.abs(i) * 14, z - 172), Color = pj2 })
+	end
+	for _, s in { -1, 1 } do
+		deco(m, { Name = "Arm", Size = V(110, 34, 38), CFrame = C(s * 62, 15, z - 42) * A(0, math.rad(s * 12), 0), Color = pj })
+		deco(m, { Name = "Cuff", Size = V(10, 38, 42), CFrame = C(s * 26, 16, z - 34) * A(0, math.rad(s * 12), 0), Color = pj2 })
+		deco(m, { Name = "Ear", Shape = BALL, Size = V(40, 40, 40), CFrame = C(s * 68, 82, z - 72), Color = skin2 })
+	end
+	deco(m, { Name = "Hands", Size = V(50, 24, 34), CFrame = C(0, 12, z - 28), Color = skin })
+	deco(m, { Name = "Head", Size = V(126, 92, 84), CFrame = C(0, 74, z - 74), Color = skin })
+	deco(m, { Name = "Jaw", Size = V(112, 22, 80), CFrame = C(0, 30, z - 70), Color = skin })
+	deco(m, { Name = "Mouth", Size = V(40, 7, 3), CFrame = C(0, 38, z - 30.5), Color = rgb(70, 36, 56) })
+	deco(m, { Name = "Tooth", Size = V(7, 8, 3), CFrame = C(11, 40, z - 29.5), Color = Color3.new(1, 1, 1) })
+	deco(m, { Name = "Nose", Shape = BALL, Size = V(30, 30, 30), CFrame = C(0, 62, z - 28), Color = rgb(240, 150, 140) })
+	for _, s in { -1, 1 } do
+		deco(m, { Name = "Cheek", Size = V(20, 9, 2), CFrame = C(s * 46, 54, z - 31.5), Color = rgb(240, 160, 160) })
+		deco(m, { Name = "Eye", Size = V(34, 26, 3), CFrame = C(s * 32, 88, z - 31), Color = Color3.new(1, 1, 1), Material = Enum.Material.Neon })
+		deco(m, { Name = "Pupil", Size = V(13, 17, 2), CFrame = C(s * 30, 86, z - 29), Color = rgb(255, 40, 50), Material = Enum.Material.Neon })
+		deco(m, { Name = "Lid", Size = V(37, 29, 7), CFrame = C(s * 32, 88, z - 30), Color = skin2 })
+		deco(m, { Name = "Lash", Size = V(38, 3.5, 8), CFrame = C(s * 32, 75, z - 30), Color = rgb(48, 60, 56) })
+		deco(m, { Name = "Brow", Size = V(38, 7, 7), CFrame = C(s * 33, 108, z - 29) * A(0, 0, math.rad(s * 8)), Color = rgb(70, 88, 78) })
+	end
+	-- bonnet de nuit
+	deco(m, { Name = "HatRim", Size = V(136, 18, 94), CFrame = C(0, 124, z - 74), Color = pj2 })
+	deco(m, { Name = "Hat1", Size = V(112, 26, 78), CFrame = C(6, 144, z - 74) * A(0, 0, math.rad(-6)), Color = pj })
+	deco(m, { Name = "Hat2", Size = V(80, 26, 60), CFrame = C(24, 164, z - 74) * A(0, 0, math.rad(-18)), Color = pj })
+	deco(m, { Name = "Hat3", Size = V(56, 22, 40), CFrame = C(58, 172, z - 74) * A(0, 0, math.rad(-38)), Color = pj })
+	deco(m, { Name = "Pompom", Shape = BALL, Size = V(34, 34, 34), CFrame = C(90, 152, z - 72), Color = pj2 })
+end
+
+function Map.build()
+	local root = Instance.new("Folder")
+	root.Name = "Map"
+	lighting()
+	plaza(root)
+	local bases = Instance.new("Folder")
+	bases.Name = "Bases"
+	bases.Parent = root
+	for i = 1, Config.BaseCount do
+		base(bases, i)
+	end
+	for i, info in Config.Zones do
+		zone(root, i, info)
+	end
+	giant(root)
+	root.Parent = workspace
+	for _, name in { "Spawned", "Displayed", "Carried" } do
+		local f = Instance.new("Folder")
+		f.Name = name
+		f.Parent = workspace
+	end
+	return Map
+end
+
+function Map.zoneAt(pos)
+	if pos.Z >= 0 or math.abs(pos.X) > Config.ValleyHalfWidth + 5 then
+		return 0
+	end
+	return math.clamp(math.floor(-pos.Z / Config.ZoneLength) + 1, 1, #Config.Zones)
+end
+
+function Map.insideBase(b, pos)
+	local p = b.cf:PointToObjectSpace(pos)
+	return math.abs(p.X) < 21 and math.abs(p.Z) < 28 and pos.Y < 40
+end
+
+return Map
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="15">
+        <Properties>
+          <string name="Name">Session</string>
+          <string name="Source"><![CDATA[-- État partagé entre tous les services du serveur.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Economy = require(Shared.Economy)
+
+local Session = { byPlayer = {} }
+
+local folder = Instance.new("Folder")
+folder.Name = "Remotes"
+local function remote(name)
+	local r = Instance.new("RemoteEvent")
+	r.Name = name
+	r.Parent = folder
+	return r
+end
+Session.Notify = remote("Notify") -- serveur -> client : (type, ...)
+Session.State = remote("State") -- serveur -> client : état complet du joueur
+Session.Action = remote("Action") -- client -> serveur : (nom, argument)
+folder.Parent = ReplicatedStorage
+
+function Session.get(player)
+	return Session.byPlayer[player]
+end
+
+function Session.toast(player, key, ...)
+	Session.Notify:FireClient(player, "toast", key, ...)
+end
+
+function Session.toastAll(key, ...)
+	Session.Notify:FireAllClients("toast", key, ...)
+end
+
+function Session.root(player)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if root and hum and hum.Health > 0 then
+		return root, hum
+	end
+	return nil
+end
+
+function Session.away(s)
+	local away = {}
+	for slot in s.stolen do
+		away[slot] = true
+	end
+	return away
+end
+
+function Session.income(s)
+	return Economy.income(s.data, s.passes, s.friends, Session.away(s))
+end
+
+-- Revenu de référence pour les récompenses : ignore un vol en cours
+function Session.fullIncome(s)
+	return Economy.income(s.data, s.passes, s.friends)
+end
+
+function Session.addCash(s, amount)
+	s.data.cash += amount
+	s.data.earned += amount
+	s.dirty = true
+end
+
+function Session.updateSpeed(s)
+	local _, hum = Session.root(s.player)
+	if hum then
+		hum.WalkSpeed = Economy.speed(s.data.speed) * (if s.carrying then Config.CarrySlow else 1)
+	end
+end
+
+function Session.teleport(player, cf)
+	local s = Session.byPlayer[player]
+	local root = Session.root(player)
+	if s and root then
+		s.lastPos = nil
+		s.teleportedAt = os.clock()
+		root.AssemblyLinearVelocity = Vector3.zero
+		player.Character:PivotTo(cf)
+	end
+end
+
+function Session.push(s)
+	local d = s.data
+	Session.State:FireClient(s.player, {
+		cash = d.cash, pot = d.pot, speed = d.speed, rebirths = d.rebirths,
+		income = Session.income(s), fullIncome = Session.fullIncome(s),
+		slots = Economy.slots(d, s.passes), creatures = d.creatures, index = d.index,
+		friends = s.friends, passes = s.passes, tut = d.tut, base = s.base.index,
+		daily = { day = d.dailyStreak % #Config.Daily + 1, ready = os.time() // 86400 > d.dailyDay },
+		carrying = s.carrying ~= nil,
+	})
+	s.dirty = false
+end
+
+function Session.tutorial(s, step)
+	if s.data.tut == step then
+		s.data.tut = step + 1
+		s.dirty = true
+		pcall(function()
+			game:GetService("AnalyticsService"):LogOnboardingFunnelStepEvent(s.player, step + 2, ({ "Grab", "Deliver", "Collect", "BuySpeed" })[step + 1])
+		end)
+	end
+end
+
+return Session
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="16">
+        <Properties>
+          <string name="Name">ShopService</string>
+          <string name="Source"><![CDATA[-- Game passes, produits, codes, cadeau quotidien. Aucun achat aléatoire : tout est affiché et garanti.
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+local Economy = require(Shared.Economy)
+local Session = require(script.Parent.Session)
+local Data = require(script.Parent.DataService)
+local CreatureService = require(script.Parent.CreatureService)
+local Giant = require(script.Parent.GiantService)
+
+local Shop = {}
+local passByKey, productByKey, passById, productById = {}, {}, {}, {}
+for _, p in Config.Passes do
+	passByKey[p.key] = p
+	if p.id ~= 0 then
+		passById[p.id] = p
+	end
+end
+for _, p in Config.Products do
+	productByKey[p.key] = p
+	if p.id ~= 0 then
+		productById[p.id] = p
+	end
+end
+
+function Shop.applyPass(s, key)
+	if s.passes[key] then
+		return
+	end
+	s.passes[key] = true
+	s.dirty = true
+	if key == "ExtraSlots" then
+		CreatureService.refreshSlots(s)
+	elseif key == "VIP" then
+		s.player:SetAttribute("VIP", true)
+		if s.onVip then
+			s.onVip()
+		end
+	end
+	CreatureService.tryStarter(s)
+end
+
+function Shop.loadPasses(s)
+	for _, p in Config.Passes do
+		if p.id ~= 0 then
+			for attempt = 1, 3 do
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(s.player.UserId, p.id)
+				end)
+				if ok then
+					if owns and not s.closed then
+						Shop.applyPass(s, p.key)
+					end
+					break
+				end
+				task.wait(attempt)
+			end
+		end
+	end
+end
+
+function Shop.grantProduct(s, p)
+	local name = s.player.DisplayName
+	if p.key == "WakeGiant" then
+		Giant.wake()
+		Session.toastAll("wokeBy", name)
+	elseif p.key == "SleepGiant" then
+		Giant.sedate(Config.Giant.SleepPotion)
+		Session.toastAll("sleepBy", name)
+	else
+		local amount = Economy.reward(p, Session.fullIncome(s))
+		Session.addCash(s, amount)
+		Session.toast(s.player, "collected", Economy.format(amount))
+	end
+end
+
+function Shop.buy(s, key)
+	local pass, product = passByKey[key], productByKey[key]
+	local def = pass or product
+	if not def or (pass and s.passes[key]) then
+		return
+	end
+	if def.id == 0 then
+		if not RunService:IsStudio() then
+			return Session.toast(s.player, "soon")
+		end
+		-- mode test dans Studio : gratuit
+		if pass then
+			Shop.applyPass(s, key)
+		else
+			Shop.grantProduct(s, product)
+		end
+	elseif pass then
+		MarketplaceService:PromptGamePassPurchase(s.player, def.id)
+	else
+		MarketplaceService:PromptProductPurchase(s.player, def.id)
+	end
+end
+
+-- Chaque reçu n'est livré qu'une seule fois, et n'est validé qu'après sauvegarde.
+function Shop.processReceipt(receipt)
+	local NOT_YET = Enum.ProductPurchaseDecision.NotProcessedYet
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	local s = player and Session.get(player)
+	local product = productById[receipt.ProductId]
+	if not s or s.closed or not product then
+		return NOT_YET
+	end
+	local id = tostring(receipt.PurchaseId)
+	if not table.find(s.data.receipts, id) then
+		table.insert(s.data.receipts, id)
+		while #s.data.receipts > 60 do
+			table.remove(s.data.receipts, 1)
+		end
+		Shop.grantProduct(s, product)
+	end
+	if Data.save(player.UserId, s.data) then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	return NOT_YET
+end
+
+function Shop.redeem(s, text)
+	if type(text) ~= "string" or #text > 30 then
+		return
+	end
+	local code = string.upper((string.gsub(text, "%s", "")))
+	local reward = Config.Codes[code]
+	if not reward then
+		return Session.toast(s.player, "codeBad")
+	end
+	if s.data.codes[code] then
+		return Session.toast(s.player, "codeUsed")
+	end
+	s.data.codes[code] = true
+	local amount = Economy.reward(reward, Session.fullIncome(s))
+	Session.addCash(s, amount)
+	Session.toast(s.player, "codeOk", Economy.format(amount))
+end
+
+function Shop.daily(s)
+	local today = os.time() // 86400
+	local d = s.data
+	if today <= d.dailyDay then
+		return
+	end
+	-- un jour raté ne remet pas la série à zéro : on reprend simplement où on en était
+	local day = d.dailyStreak % #Config.Daily + 1
+	d.dailyDay = today
+	d.dailyStreak += 1
+	local amount = Economy.reward(Config.Daily[day], Session.fullIncome(s))
+	Session.addCash(s, amount)
+	Session.toast(s.player, "dailyOk", day, Economy.format(amount))
+end
+
+function Shop.init()
+	MarketplaceService.ProcessReceipt = Shop.processReceipt
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, bought)
+		local s, p = Session.get(player), passById[id]
+		if bought and s and p then
+			Shop.applyPass(s, p.key)
+			Session.toast(player, "thanks", "@" .. p.key)
+		end
+	end)
+end
+
+return Shop
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterGui" referent="17">
+    <Properties>
+      <string name="Name">StarterGui</string>
+      <bool name="ResetPlayerGuiOnSpawn">false</bool>
+    </Properties>
+  </Item>
+  <Item class="StarterPlayer" referent="18">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="19">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="20">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="LocalScript" referent="21">
+          <Properties>
+            <string name="Name">Main</string>
+            <string name="Source"><![CDATA[-- Client : interface, effets, bulles de rêve, tutoriel.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local MarketplaceService = game:GetService("MarketplaceService")
+local SocialService = game:GetService("SocialService")
+local SoundService = game:GetService("SoundService")
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Creatures = require(Shared.Creatures)
+local Economy = require(Shared.Economy)
+local Locale = require(Shared.Locale)
+local Builder = require(Shared.CreatureBuilder)
+local UI = require(script.Parent.UI)
+local new, C = UI.new, UI.Colors
+
+local player = Players.LocalPlayer
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Notify, StateEvent, Action = remotes:WaitForChild("Notify"), remotes:WaitForChild("State"), remotes:WaitForChild("Action")
+local lang = if string.sub(player.LocaleId, 1, 2) == "fr" then "fr" else "en"
+local fmt = Economy.format
+
+-- Un argument "@clé" est traduit côté client
+local function L(key, ...)
+	local args = { ... }
+	for i, a in args do
+		if type(a) == "string" and string.sub(a, 1, 1) == "@" then
+			args[i] = Locale.get(lang, string.sub(a, 2))
+		end
+	end
+	return Locale.get(lang, key, table.unpack(args))
+end
+
+local state -- dernier état reçu du serveur
+
+-- ---------- SONS (fournis avec Roblox, aucun asset à importer) ----------
+local sounds = {}
+for name, d in {
+	cash = { "electronicpingshort.wav", 1.6, 0.4 }, place = { "electronicpingshort.wav", 1, 0.6 }, upgrade = { "electronicpingshort.wav", 2, 0.5 },
+	rebirth = { "victory.wav", 1, 0.6 }, warn = { "bass.wav", 0.7, 0.9 }, awake = { "bass.wav", 0.4, 1 }, zap = { "snap.mp3", 0.6, 0.8 }, alarm = { "electronicpingshort.wav", 0.6, 1 },
+} do
+	sounds[name] = new("Sound", { Name = name, SoundId = "rbxasset://sounds/" .. d[1], PlaybackSpeed = d[2], Volume = d[3], Parent = SoundService })
+end
+local function play(name)
+	if sounds[name] then
+		sounds[name]:Play()
+	end
+end
+
+-- ---------- INTERFACE ----------
+local gui = new("ScreenGui", { Name = "Game", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = player:WaitForChild("PlayerGui") })
+local overlay = new("ScreenGui", { Name = "Overlay", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = -1, Parent = player.PlayerGui })
+
+-- Mise à l'échelle : les dimensions sont pensées pour un écran de 720 px de haut
+local rootScale = new("UIScale", { Parent = gui })
+local function rescale()
+	local cam = workspace.CurrentCamera
+	if cam then
+		local v = cam.ViewportSize
+		rootScale.Scale = math.clamp(math.min(v.Y / 720, v.X / 1100), 0.5, 1.6)
+	end
+end
+rescale()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+end
+
+-- Vignette rouge pendant le réveil
+local vignette = new("Frame", { Name = "Vignette", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = overlay }, {
+	new("UIStroke", { Name = "Edge", Thickness = 26, Color = C.red, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter }),
+})
+
+-- Barre du géant
+local giantBar = new("Frame", { Name = "GiantBar", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.fromOffset(380, 62), BackgroundColor3 = C.panel, BorderSizePixel = 0, Parent = gui }, { UI.corner(18), UI.stroke(4) })
+local giantScale = new("UIScale", { Parent = giantBar })
+local giantFace = UI.text({ Name = "Face", Text = "😴", TextSize = 40, Size = UDim2.fromOffset(60, 62), Position = UDim2.fromOffset(4, 0), Parent = giantBar })
+local giantText = UI.text({ Name = "Status", TextSize = 23, Size = UDim2.new(1, -76, 0, 32), Position = UDim2.fromOffset(66, 4), TextXAlignment = Enum.TextXAlignment.Left, Parent = giantBar })
+local noiseBack = new("Frame", { Name = "Noise", Size = UDim2.new(1, -80, 0, 14), Position = UDim2.fromOffset(66, 38), BackgroundColor3 = C.ink, BorderSizePixel = 0, Parent = giantBar }, { UI.corner(7) })
+local noiseFill = new("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.green, BorderSizePixel = 0, Parent = noiseBack }, { UI.corner(7) })
+local eventText = UI.text({ Name = "Event", TextSize = 18, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(400, 22), TextColor3 = C.yellow, Parent = gui })
+
+-- Argent, vitesse, amis
+local wallet = new("Frame", { Name = "Wallet", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(250, 146), BackgroundTransparency = 1, Parent = gui })
+local cashText = UI.text({ Name = "Cash", Text = "$0", TextSize = 44, TextColor3 = Color3.fromRGB(120, 255, 130), Size = UDim2.new(1, 0, 0, 46), TextXAlignment = Enum.TextXAlignment.Left, Stroke = 3, Parent = wallet })
+local cashScale = new("UIScale", { Parent = cashText })
+local incomeText = UI.text({ Name = "Income", TextSize = 21, Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 46), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.yellow, Parent = wallet })
+local friendBtn = UI.button({ Name = "Friends", TextSize = 14, BackgroundColor3 = C.blue, Size = UDim2.fromOffset(230, 24), Position = UDim2.fromOffset(0, 70), Parent = wallet }, function()
+	pcall(function()
+		if SocialService:CanSendGameInviteAsync(player) then
+			SocialService:PromptGameInvite(player)
+		end
+	end)
+end)
+local speedBtn = UI.button({ Name = "Speed", BackgroundColor3 = C.green, Size = UDim2.fromOffset(230, 46), Position = UDim2.fromOffset(0, 100), RichText = true, Parent = wallet }, function()
+	Action:FireServer("speed")
+end)
+local speedStroke = speedBtn:FindFirstChildOfClass("UIStroke")
+
+if game:GetService("UserInputService").TouchEnabled then
+	-- sur mobile, le joystick occupe le bas à gauche
+	wallet.AnchorPoint = Vector2.new(1, 0)
+	wallet.Position = UDim2.new(1, -14, 0.2, 0)
+end
+
+-- Fenêtres
+local windows, current = {}, nil
+local function toggle(name)
+	for n, w in windows do
+		w.frame.Visible = n == name and current ~= name
+	end
+	current = if current ~= name then name else nil
+	if current then
+		UI.pop(windows[name].frame)
+		if windows[name].refresh then
+			windows[name].refresh()
+		end
+	end
+end
+local function window(name, key, color)
+	local frame, body = UI.window(gui, L(key), color, function()
+		toggle(name)
+	end)
+	windows[name] = { frame = frame, body = body }
+	return windows[name]
+end
+
+local menu = new("Frame", { Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.42, 0), Size = UDim2.fromOffset(160, 160), BackgroundTransparency = 1, Parent = gui }, {
+	new("UIGridLayout", { CellSize = UDim2.fromOffset(74, 74), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+local badges = {}
+for i, m in { { "shop", "🛒", C.pink }, { "index", "📖", C.blue }, { "rebirth", "🔄", C.purple }, { "gifts", "🎁", C.yellow } } do
+	local b = UI.button({ Name = m[1], LayoutOrder = i, BackgroundColor3 = m[3], Parent = menu }, function()
+		toggle(m[1])
+	end)
+	UI.text({ Text = m[2], TextSize = 34, Size = UDim2.new(1, 0, 0, 48), Stroke = 0, Parent = b })
+	UI.text({ Text = L(m[1]), TextSize = 16, Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -24), Parent = b })
+	badges[m[1]] = UI.text({ Name = "Badge", Text = "!", TextSize = 20, BackgroundTransparency = 0, BackgroundColor3 = C.red, Size = UDim2.fromOffset(24, 24), Position = UDim2.new(1, -16, 0, -8), Visible = false, ZIndex = 3, Parent = b })
+	UI.corner(12).Parent = badges[m[1]]
+end
+
+-- Boutique
+do
+	local w = window("shop", "shop", C.pink)
+	new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = w.body })
+	local rows = {}
+	local function row(def, isPass, order)
+		local r = new("Frame", { Name = def.key, LayoutOrder = order, Size = UDim2.new(1, -14, 0, 74), BackgroundColor3 = C.panel2, BorderSizePixel = 0, Parent = w.body }, { UI.corner(14) })
+		UI.text({ Text = def.icon, TextSize = 40, Size = UDim2.fromOffset(70, 74), Stroke = 0, Parent = r })
+		UI.text({ Text = L(def.key), TextSize = 22, Size = UDim2.new(1, -230, 0, 26), Position = UDim2.fromOffset(72, 6), TextXAlignment = Enum.TextXAlignment.Left, Parent = r })
+		local desc = UI.text({ Text = if def.minutes then "" else L(def.key .. "D"), Font = Enum.Font.GothamBold, TextSize = 13, TextWrapped = true, Size = UDim2.new(1, -230, 0, 38), Position = UDim2.fromOffset(72, 32), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Stroke = 0, TextColor3 = Color3.fromRGB(220, 212, 245), Parent = r })
+		local price = "R$ " .. def.price
+		local b = UI.button({ Name = "Buy", Text = price, TextSize = 22, Size = UDim2.fromOffset(130, 48), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Parent = r }, function()
+			Action:FireServer("buy", def.key)
+		end)
+		rows[def.key] = { def = def, button = b, desc = desc, price = price, pass = isPass }
+		if def.id ~= 0 then
+			task.defer(function()
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfoAsync(def.id, if isPass then Enum.InfoType.GamePass else Enum.InfoType.Product)
+				end)
+				if ok and info and info.PriceInRobux then
+					rows[def.key].price = "R$ " .. info.PriceInRobux
+					w.refresh()
+				end
+			end)
+		elseif not RunService:IsStudio() then
+			rows[def.key].price = L("soon")
+			b.TextSize = 14
+			b.BackgroundColor3 = C.grey
+		end
+	end
+	for i, p in Config.Passes do
+		row(p, true, i)
+	end
+	for i, p in Config.Products do
+		row(p, false, 100 + i)
+	end
+	function w.refresh()
+		for key, r in rows do
+			local owned = r.pass and state and state.passes[key]
+			r.button.Text = if owned then L("owned") else r.price
+			if owned then
+				r.button.BackgroundColor3 = C.grey
+			end
+			if r.def.minutes then
+				r.desc.Text = L("cashD", fmt(Economy.reward(r.def, state and state.fullIncome or 0)))
+			end
+		end
+	end
+end
+
+-- Index
+do
+	local w = window("index", "index", C.blue)
+	local info = UI.text({ Name = "Info", TextSize = 19, Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 60), Parent = w.frame })
+	w.body.Position = UDim2.fromOffset(16, 90)
+	w.body.Size = UDim2.new(1, -32, 1, -104)
+	new("UIGridLayout", { CellSize = UDim2.fromOffset(134, 146), CellPadding = UDim2.fromOffset(9, 9), SortOrder = Enum.SortOrder.LayoutOrder, Parent = w.body })
+	local cells = {}
+	for i, c in Creatures.List do
+		if c.zone > 0 then
+			local rc = Creatures.Rarities[c.rarity].color
+			local cell = new("Frame", { Name = c.id, LayoutOrder = i, BackgroundColor3 = C.panel2, BorderSizePixel = 0, Parent = w.body }, { UI.corner(12), UI.stroke(3, rc) })
+			local vp = new("ViewportFrame", { Size = UDim2.new(1, 0, 0, 94), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 190, 200), LightColor = Color3.new(1, 1, 1), Parent = cell })
+			local cam = new("Camera", { FieldOfView = 40, CFrame = CFrame.lookAt(Vector3.new(4.5, 5.2, -11), Vector3.new(0, 3.1, 0)), Parent = vp })
+			vp.CurrentCamera = cam
+			local name = UI.text({ TextSize = 17, Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 94), Parent = cell })
+			local sub = UI.text({ TextSize = 14, Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 118), TextColor3 = rc, Text = c.rarity, Parent = cell })
+			cells[c.id] = { vp = vp, name = name, sub = sub, info = c }
+		end
+	end
+	function w.refresh()
+		local n = 0
+		for id, cell in cells do
+			local found = state and state.index[id]
+			n += if found then 1 else 0
+			cell.name.Text = if found then cell.info.name else "???"
+			cell.sub.Text = if found then "$" .. fmt(cell.info.income) .. "/s" else cell.info.rarity
+			if cell.shown ~= (found or false) then
+				cell.shown = found or false
+				local old = cell.vp:FindFirstChildOfClass("Model")
+				if old then
+					old:Destroy()
+				end
+				local m = Builder.build(id)
+				if not found then -- silhouette mystère
+					for _, p in m:GetDescendants() do
+						if p:IsA("BasePart") then
+							p.Color = C.ink
+							p.Material = Enum.Material.SmoothPlastic
+						end
+					end
+				end
+				m.Parent = cell.vp
+			end
+		end
+		info.Text = L("indexInfo", n, Creatures.Total, math.floor(n * Config.IndexBonus * 100 + 0.5))
+	end
+end
+
+-- Renaissance
+do
+	local w = window("rebirth", "rebirth", C.purple)
+	local text = UI.text({ TextSize = 25, TextWrapped = true, Size = UDim2.new(1, -40, 0, 210), Position = UDim2.fromOffset(20, 64), Parent = w.frame })
+	local bar = new("Frame", { Size = UDim2.new(1, -80, 0, 26), Position = UDim2.fromOffset(40, 286), BackgroundColor3 = C.ink, BorderSizePixel = 0, Parent = w.frame }, { UI.corner(13) })
+	local fill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.green, BorderSizePixel = 0, Parent = bar }, { UI.corner(13) })
+	local b = UI.button({ TextSize = 28, Size = UDim2.new(1, -80, 0, 74), Position = UDim2.fromOffset(40, 336), Parent = w.frame }, function()
+		Action:FireServer("rebirth")
+	end)
+	function w.refresh()
+		if not state then
+			return
+		end
+		local r = state.rebirths
+		local cost = Economy.rebirthCost(r)
+		local next = Economy.slots({ rebirths = r + 1 }, state.passes)
+		text.Text = L("rebirthInfo", tostring(1 + Config.RebirthBonus * r), tostring(1 + Config.RebirthBonus * (r + 1)), state.slots, next)
+		b.Text = L("rebirthBtn", fmt(cost))
+		b.BackgroundColor3 = if state.cash >= cost then C.green else C.grey
+		fill.Size = UDim2.fromScale(math.clamp(state.cash / cost, 0, 1), 1)
+	end
+end
+
+-- Cadeaux : quotidien + codes
+do
+	local w = window("gifts", "gifts", C.yellow)
+	local title = UI.text({ TextSize = 27, Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 70), Parent = w.frame })
+	local days = new("Frame", { Size = UDim2.new(1, -40, 0, 86), Position = UDim2.fromOffset(20, 112), BackgroundTransparency = 1, Parent = w.frame }, {
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	local cells = {}
+	for i in Config.Daily do
+		cells[i] = new("Frame", { LayoutOrder = i, Size = UDim2.fromOffset(75, 86), BackgroundColor3 = C.panel2, BorderSizePixel = 0, Parent = days }, { UI.corner(12) })
+		UI.text({ Text = tostring(i), TextSize = 16, Size = UDim2.new(1, 0, 0, 22), Parent = cells[i] })
+		UI.text({ Text = if i == #Config.Daily then "💎" else "💰", TextSize = 30, Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(0, 20), Stroke = 0, Parent = cells[i] })
+		UI.text({ Name = "Amount", TextSize = 16, Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 60), TextColor3 = C.yellow, Parent = cells[i] })
+	end
+	local claim = UI.button({ TextSize = 26, Size = UDim2.new(1, -160, 0, 62), Position = UDim2.fromOffset(80, 218), Parent = w.frame }, function()
+		Action:FireServer("daily")
+	end)
+	local box = new("TextBox", { PlaceholderText = L("codeHint"), Text = "", Font = UI.Font, TextSize = 24, TextColor3 = C.white, PlaceholderColor3 = Color3.fromRGB(170, 160, 205), BackgroundColor3 = C.ink, ClearTextOnFocus = false, Size = UDim2.new(1, -290, 0, 56), Position = UDim2.fromOffset(80, 330), Parent = w.frame }, { UI.corner(12) })
+	UI.button({ Text = L("redeem"), BackgroundColor3 = C.blue, Size = UDim2.fromOffset(120, 56), Position = UDim2.new(1, -200, 0, 330), Parent = w.frame }, function()
+		Action:FireServer("code", box.Text)
+		box.Text = ""
+	end)
+	function w.refresh()
+		if not state then
+			return
+		end
+		title.Text = L("daily", state.daily.day)
+		for i, cell in cells do
+			cell.BackgroundColor3 = if i == state.daily.day then C.purple else C.panel2
+			cell.Amount.Text = "$" .. fmt(Economy.reward(Config.Daily[i], state.fullIncome))
+		end
+		claim.Text = if state.daily.ready then L("claim") else L("tomorrow")
+		claim.BackgroundColor3 = if state.daily.ready then C.green else C.grey
+	end
+end
+
+-- Messages
+local toasts = new("Frame", { Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 148), Size = UDim2.fromOffset(640, 190), BackgroundTransparency = 1, Parent = gui }, {
+	new("UIListLayout", { Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+local toastOrder = 0
+local active = {}
+local function toast(text)
+	toastOrder -= 1
+	local t = UI.text({ Text = text, TextSize = 25, TextWrapped = true, Size = UDim2.new(1, 0, 0, 32), LayoutOrder = toastOrder, Stroke = 3, Parent = toasts })
+	UI.pop(t)
+	table.insert(active, t)
+	if #active > 5 then
+		table.remove(active, 1):Destroy()
+	end
+	task.delay(4, function()
+		local i = table.find(active, t)
+		if i then
+			table.remove(active, i)
+			t:Destroy()
+		end
+	end)
+end
+
+-- Tutoriel
+local tut = UI.text({ Name = "Tutorial", TextSize = 24, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 100), Size = UDim2.fromOffset(640, 42), BackgroundTransparency = 0.1, BackgroundColor3 = C.purple, Visible = false, Parent = gui })
+UI.corner(14).Parent = tut
+UI.stroke(3).Parent = tut
+
+-- Révélation d'une nouvelle créature
+local reveal = new("Frame", { Name = "Reveal", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromOffset(330, 320), BackgroundColor3 = C.panel, ZIndex = 8, Parent = gui }, { UI.corner(24), UI.stroke(6, C.yellow) })
+UI.text({ Text = L("newFound"), TextSize = 28, TextColor3 = C.yellow, Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 6), Stroke = 3, Parent = reveal })
+local revealVp = new("ViewportFrame", { Size = UDim2.new(1, 0, 0, 190), Position = UDim2.fromOffset(0, 48), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 190, 200), LightColor = Color3.new(1, 1, 1), Parent = reveal })
+revealVp.CurrentCamera = new("Camera", { FieldOfView = 40, CFrame = CFrame.lookAt(Vector3.new(0, 5, -13), Vector3.new(0, 3.2, 0)), Parent = revealVp })
+local revealName = UI.text({ TextSize = 32, Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(0, 236), Stroke = 3, Parent = reveal })
+local revealSub = UI.text({ TextSize = 21, Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 274), Parent = reveal })
+local revealModel, revealToken = nil, 0
+local function discover(id, mut)
+	local c = Creatures.ById[id]
+	if revealModel then
+		revealModel:Destroy()
+	end
+	revealModel = Builder.build(id, mut)
+	revealModel.Parent = revealVp
+	revealName.Text = c.name
+	revealSub.Text = c.rarity .. "  •  $" .. fmt(c.income) .. "/s"
+	revealSub.TextColor3 = Creatures.Rarities[c.rarity].color
+	reveal.Visible = true
+	UI.pop(reveal)
+	play("rebirth")
+	revealToken += 1
+	local mine = revealToken
+	task.delay(2.6, function()
+		if mine == revealToken then
+			reveal.Visible = false
+		end
+	end)
+end
+
+-- ---------- ÉTAT DU JOUEUR ----------
+local function updateBases()
+	for _, b in workspace.Map.Bases:GetChildren() do
+		local shield = b:FindFirstChild("Shield")
+		if shield then
+			-- le propriétaire traverse son propre bouclier
+			shield.CanCollide = b:GetAttribute("Locked") == true and b:GetAttribute("OwnerId") ~= player.UserId
+		end
+	end
+end
+
+StateEvent.OnClientEvent:Connect(function(s)
+	local gained = state and s.cash > state.cash
+	state = s
+	cashText.Text = "$" .. fmt(s.cash)
+	incomeText.Text = L("perSec", fmt(s.income))
+	if gained and not s.passes.AutoCollect then
+		cashScale.Scale = 1.15
+		TweenService:Create(cashScale, TweenInfo.new(0.25), { Scale = 1 }):Play()
+	end
+	friendBtn.Text = if s.friends > 0 then L("friends", math.min(s.friends, Config.FriendMax) * Config.FriendBonus * 100) else L("invite")
+	local sp = Economy.speed(s.speed)
+	if s.speed >= Config.MaxSpeedLevel then
+		speedBtn.Text = "⚡ " .. L("maxed")
+		speedBtn.BackgroundColor3 = C.grey
+	else
+		local cost = Economy.speedCost(s.speed)
+		speedBtn.Text = "⚡ " .. L("speedBtn", sp, sp + 1) .. '\n<font size="16">$' .. fmt(cost) .. "</font>"
+		speedBtn.BackgroundColor3 = if s.cash >= cost then C.green else C.grey
+	end
+	badges.gifts.Visible = s.daily.ready
+	badges.rebirth.Visible = s.cash >= Economy.rebirthCost(s.rebirths)
+	tut.Visible = s.tut < 4
+	if s.tut < 4 then
+		tut.Text = L("tut" .. s.tut)
+	end
+	if current then
+		windows[current].refresh()
+	end
+end)
+
+-- ---------- GÉANT ----------
+local tint = new("ColorCorrectionEffect", { Parent = Lighting })
+local giant = workspace:WaitForChild("Map"):WaitForChild("Giant")
+local giantBase, lids = {}, {}
+for _, p in giant:GetChildren() do
+	giantBase[p] = p.CFrame
+	if p.Name == "Lid" or p.Name == "Lash" then
+		table.insert(lids, p)
+	end
+end
+local shake = 0
+
+local function onGiant()
+	local st = workspace:GetAttribute("GiantState")
+	local awake, warn_ = st == "Awake", st == "Warn"
+	giantFace.Text = if awake then "👁️" elseif warn_ then "😨" else "😴"
+	giantText.Text = L(if awake then "giantAwake" elseif warn_ then "giantWarn" else "giantSleep")
+	giantBar.BackgroundColor3 = if awake then C.red elseif warn_ then Color3.fromRGB(214, 128, 30) else C.panel
+	TweenService:Create(giantScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = if awake then 1.25 elseif warn_ then 1.1 else 1 }):Play()
+	TweenService:Create(vignette.Edge, TweenInfo.new(0.25), { Transparency = if awake then 0.25 elseif warn_ then 0.65 else 1, Color = if awake then C.red else C.yellow }):Play()
+	TweenService:Create(tint, TweenInfo.new(0.25), { TintColor = if awake then Color3.fromRGB(255, 176, 176) else C.white }):Play()
+	for _, l in lids do
+		TweenService:Create(l, TweenInfo.new(0.2), { Transparency = if awake then 1 elseif warn_ then 0.35 else 0 }):Play()
+	end
+	if awake then
+		shake = 0.5
+		play("awake")
+	elseif warn_ then
+		shake = 0.25
+		play("warn")
+	end
+end
+workspace:GetAttributeChangedSignal("GiantState"):Connect(onGiant)
+onGiant()
+
+local function onNoise()
+	local n = (workspace:GetAttribute("Noise") or 0) / 100
+	noiseFill.Size = UDim2.fromScale(n, 1)
+	noiseFill.BackgroundColor3 = if workspace:GetAttribute("Sedated") then C.blue elseif n > 0.75 then C.red elseif n > 0.45 then C.yellow else C.green
+end
+workspace:GetAttributeChangedSignal("Noise"):Connect(onNoise)
+workspace:GetAttributeChangedSignal("Sedated"):Connect(onNoise)
+
+-- ---------- NOTIFICATIONS ----------
+local handlers = {}
+function handlers.toast(key, ...)
+	toast(L(key, ...))
+end
+function handlers.sound(name)
+	play(name)
+end
+function handlers.cash(amount)
+	play("cash")
+	toast(L("collected", fmt(amount)))
+end
+function handlers.alarm()
+	for i = 0, 3 do
+		task.delay(i * 0.3, play, "alarm")
+	end
+end
+function handlers.discover(id, mut)
+	discover(id, mut)
+end
+function handlers.knock(velocity)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.AssemblyLinearVelocity = velocity
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum:ChangeState(Enum.HumanoidStateType.FallingDown)
+			task.delay(1, function()
+				hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+			end)
+		end
+	end
+	play("zap")
+end
+function handlers.zap(position, reason)
+	play("zap")
+	if reason == "caughtGiant" then
+		-- rayon laser depuis chaque œil
+		for p, cf in giantBase do
+			if p.Name == "Pupil" then
+				local from = cf.Position
+				local len = (position - from).Magnitude
+				local beam = new("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon, Color = C.red, Size = Vector3.new(2.5, 2.5, len), CFrame = CFrame.lookAt(from, position) * CFrame.new(0, 0, -len / 2), Parent = workspace })
+				TweenService:Create(beam, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(0.1, 0.1, len) }):Play()
+				task.delay(0.55, function()
+					beam:Destroy()
+				end)
+			end
+		end
+	end
+end
+Notify.OnClientEvent:Connect(function(kind, ...)
+	local h = handlers[kind]
+	if h then
+		h(...)
+	end
+end)
+
+-- ---------- BOUTONS "VENDRE / VOLER" ----------
+local function setupPrompt(p)
+	if not p:IsA("ProximityPrompt") then
+		return
+	end
+	p.ActionText = L(string.lower(p.Name))
+	local model = p:FindFirstAncestorOfClass("Model")
+	if model then
+		p.ObjectText = model.Name
+		if p.Name == "Sell" then
+			p.Enabled = model:GetAttribute("OwnerId") == player.UserId
+		elseif p.Name == "Steal" then
+			p.Enabled = model:GetAttribute("OwnerId") ~= player.UserId
+		end
+	end
+end
+for _, folder in { workspace:WaitForChild("Displayed"), workspace:WaitForChild("Spawned") } do
+	folder.DescendantAdded:Connect(function(d)
+		if d:IsA("ProximityPrompt") then
+			task.defer(setupPrompt, d)
+		end
+	end)
+	for _, d in folder:GetDescendants() do
+		setupPrompt(d)
+	end
+end
+for _, b in workspace.Map:WaitForChild("Bases"):GetChildren() do
+	b:GetAttributeChangedSignal("Locked"):Connect(function()
+		task.defer(updateBases)
+	end)
+	b:GetAttributeChangedSignal("OwnerId"):Connect(function()
+		task.defer(updateBases)
+	end)
+end
+updateBases()
+
+-- ---------- BULLES DE RÊVE ----------
+-- Trajectoire calculée depuis l'horloge du serveur : fluide et identique pour tous.
+local orbs = {}
+local orbFolder = new("Folder", { Name = "Orbs", Parent = workspace })
+for zone, info in Config.Zones do
+	for k = 1, info.orbs do
+		orbs[#orbs + 1] = {
+			z = -(zone - 1) * Config.ZoneLength - k * Config.ZoneLength / (info.orbs + 1),
+			rate = 0.55 + zone * 0.11 + k * 0.07,
+			phase = zone * 1.7 + k * 2.1,
+			part = new("Part", { Name = "Orb", Shape = Enum.PartType.Ball, Size = Vector3.new(11, 11, 11), Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, CastShadow = false, Material = Enum.Material.Neon, Color = info.accent, Transparency = 0.3, Parent = orbFolder }),
+		}
+	end
+end
+
+-- ---------- FLÈCHE DU TUTORIEL ----------
+local arrow = new("Part", { Name = "Arrow", Anchored = true, CanCollide = false, CanTouch = false, CanQuery = false, Transparency = 1, Size = Vector3.new(1, 1, 1), Parent = workspace })
+local arrowEnd = new("Attachment", { Parent = arrow })
+local beam = new("Beam", { Attachment1 = arrowEnd, Width0 = 1.6, Width1 = 1.6, FaceCamera = true, Segments = 12, LightEmission = 1, LightInfluence = 0, Color = ColorSequence.new(C.yellow), Transparency = NumberSequence.new(0.15), Enabled = false, Parent = arrow })
+
+local function tutorialTarget(root)
+	if not state or state.tut > 2 then
+		return nil
+	end
+	local base = workspace.Map.Bases:FindFirstChild("Base" .. state.base)
+	if state.tut == 0 and not state.carrying then
+		local best, dist
+		for _, m in workspace.Spawned:GetChildren() do
+			local pos = m:GetPivot().Position
+			if pos.Z > -Config.ZoneLength then
+				local d = (pos - root.Position).Magnitude
+				if not dist or d < dist then
+					best, dist = pos, d
+				end
+			end
+		end
+		return best
+	elseif base then
+		return if state.tut == 2 then base.CoinPad.Position else base.Floor.Position
+	end
+	return nil
+end
+
+-- ---------- BOUCLE D'ANIMATION ----------
+local lastOrbHit = 0
+RunService.RenderStepped:Connect(function(dt)
+	local now = workspace:GetServerTimeNow()
+	local awake = workspace:GetAttribute("GiantState") == "Awake"
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+
+	for _, o in orbs do
+		local pos = Vector3.new(math.sin(now * o.rate + o.phase) * 46, 6, o.z)
+		o.part.CFrame = CFrame.new(pos)
+		-- inoffensives quand le géant est réveillé : on doit pouvoir rester immobile
+		o.part.Transparency = if awake then 0.85 else 0.3
+		if root and not awake and now - lastOrbHit > 1.5 and (root.Position - pos).Magnitude < 7 then
+			lastOrbHit = now
+			Action:FireServer("orb")
+		end
+	end
+
+	-- respiration du géant
+	local breath = if awake then 0 else math.sin(now * 1.3) * 2.2
+	for p, cf in giantBase do
+		if p.Name ~= "Torso" and p.Name ~= "Hands" and p.Name ~= "Arm" and p.Name ~= "Cuff" and p.Name ~= "BackGround" and p.Name ~= "EndWall" then
+			p.CFrame = cf + Vector3.new(0, breath, 0)
+		end
+	end
+
+	-- créatures exposées qui se dandinent (uniquement celles proches)
+	if root then
+		for _, folder in { workspace.Displayed, workspace.Spawned } do
+			for _, m in folder:GetChildren() do
+				local home = m:GetAttribute("Home")
+				if not home then
+					home = m:GetPivot()
+					m:SetAttribute("Home", home)
+				end
+				if (home.Position - root.Position).Magnitude < 90 then
+					local t = now * 2.4 + home.Position.X + home.Position.Z
+					m:PivotTo(home * CFrame.new(0, math.abs(math.sin(t)) * 0.45, 0) * CFrame.Angles(0, 0, math.sin(t) * 0.06))
+				end
+			end
+		end
+	end
+
+	-- secousse de caméra
+	if shake > 0 then
+		shake = math.max(0, shake - dt)
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.CameraOffset = if shake > 0 then Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * shake * 2 else Vector3.zero
+		end
+	end
+
+	-- événement en cours / prochain
+	local e = workspace:GetAttribute("Event")
+	local target = workspace:GetAttribute(if e then "EventEnds" else "NextEvent")
+	if target then
+		local left = math.max(0, math.floor(target - now))
+		eventText.Text = (if e then "🌟 " .. L(e) else "🌟") .. string.format("  %d:%02d", left // 60, left % 60)
+	end
+
+	-- tutoriel
+	local goal = root and tutorialTarget(root)
+	beam.Enabled = goal ~= nil
+	if goal then
+		arrow.Position = goal
+		beam.Attachment0 = root:FindFirstChild("RootAttachment") or root:FindFirstChildOfClass("Attachment")
+	end
+	if state and state.tut == 3 and speedStroke then
+		speedStroke.Color = if now % 0.6 < 0.3 then C.yellow else C.ink
+	elseif speedStroke then
+		speedStroke.Color = C.ink
+	end
+
+	if revealModel and reveal.Visible then
+		revealModel:PivotTo(CFrame.new(0, 2.5, 0) * CFrame.Angles(0, math.sin(now * 2) * 0.6, 0))
+	end
+end)
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="22">
+          <Properties>
+            <string name="Name">UI</string>
+            <string name="Source"><![CDATA[-- Petits outils pour construire l'interface.
+local TweenService = game:GetService("TweenService")
+
+local UI = {}
+UI.Font = Enum.Font.FredokaOne
+UI.Colors = {
+	panel = Color3.fromRGB(52, 42, 92),
+	panel2 = Color3.fromRGB(74, 60, 128),
+	green = Color3.fromRGB(76, 200, 96),
+	yellow = Color3.fromRGB(255, 196, 48),
+	pink = Color3.fromRGB(255, 104, 164),
+	blue = Color3.fromRGB(76, 156, 255),
+	purple = Color3.fromRGB(160, 100, 255),
+	grey = Color3.fromRGB(110, 104, 134),
+	red = Color3.fromRGB(244, 72, 84),
+	white = Color3.new(1, 1, 1),
+	ink = Color3.fromRGB(30, 22, 56),
+}
+
+function UI.new(class, props, children)
+	local o = Instance.new(class)
+	local parent
+	for k, v in props do
+		if k == "Parent" then
+			parent = v
+		else
+			o[k] = v
+		end
+	end
+	for _, c in children or {} do
+		c.Parent = o
+	end
+	o.Parent = parent
+	return o
+end
+local new = UI.new
+
+function UI.corner(r)
+	return new("UICorner", { CornerRadius = UDim.new(0, r or 14) })
+end
+
+function UI.stroke(t, color)
+	return new("UIStroke", { Thickness = t or 3, Color = color or UI.Colors.ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+end
+
+function UI.text(props)
+	local o = new("TextLabel", {
+		BackgroundTransparency = 1, Font = UI.Font, TextSize = 20, TextColor3 = UI.Colors.white, Text = "",
+	})
+	local stroke = new("UIStroke", { Thickness = 2, Color = UI.Colors.ink, Parent = o })
+	for k, v in props do
+		if k == "Stroke" then
+			stroke.Thickness = v
+		else
+			o[k] = v
+		end
+	end
+	return o
+end
+
+function UI.button(props, onClick)
+	local o = new("TextButton", {
+		AutoButtonColor = true, Font = UI.Font, TextSize = 20, TextColor3 = UI.Colors.white, Text = "",
+		BackgroundColor3 = UI.Colors.green, BorderSizePixel = 0,
+	}, { UI.corner(12), UI.stroke(3), new("UIStroke", { Thickness = 2, Color = UI.Colors.ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }) })
+	local scale = new("UIScale", { Parent = o })
+	for k, v in props do
+		o[k] = v
+	end
+	o.Activated:Connect(function()
+		scale.Scale = 0.9
+		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		onClick()
+	end)
+	return o
+end
+
+-- Fenêtre centrée avec titre et croix
+function UI.window(gui, title, color, onClose)
+	local body = new("ScrollingFrame", {
+		Name = "Body", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(16, 66), Size = UDim2.new(1, -32, 1, -80),
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 8, ScrollingDirection = Enum.ScrollingDirection.Y,
+	})
+	local frame = new("Frame", {
+		Name = title, Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(620, 440),
+		BackgroundColor3 = UI.Colors.panel, BorderSizePixel = 0, Parent = gui, ZIndex = 5,
+	}, {
+		UI.corner(22), UI.stroke(5),
+		new("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = color, BorderSizePixel = 0 }, {
+			UI.corner(22),
+			UI.text({ Text = title, TextSize = 30, Size = UDim2.fromScale(1, 1), Stroke = 3 }),
+		}),
+		body,
+	})
+	UI.button({ Name = "Close", Text = "X", TextSize = 24, BackgroundColor3 = UI.Colors.red, Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -30, 0, -14), ZIndex = 6, Parent = frame }, onClose)
+	return frame, body
+end
+
+function UI.pop(frame)
+	local scale = frame:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = frame })
+	scale.Scale = 0.7
+	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+
+return UI
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="23">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <float name="Gravity">196.2</float>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+  </Item>
+</roblox>
