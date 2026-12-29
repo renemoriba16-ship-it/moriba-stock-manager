@@ -1,0 +1,7 @@
+project_id = "moriba-agent"
+[functions.agent]
+verify_jwt = true
+[functions.google]
+verify_jwt = false
+[functions.cron]
+verify_jwt = false

@@ -1,0 +1,44 @@
+// Exécute la vraie migration dans Postgres (PGlite) et vérifie stock, isolation et rappels.
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const db = new PGlite(), A = "00000000-0000-0000-0000-00000000000a", B = "00000000-0000-0000-0000-00000000000b";
+await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+create schema auth; create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true),'')::uuid $$;
+grant usage on schema auth, public to anon, authenticated, service_role; insert into auth.users values ('${A}'),('${B}');`);
+await db.exec(readFileSync(new URL("../supabase/migrations/20261229000000_init.sql", import.meta.url), "utf8"));
+const as = async (role, uid) => db.exec(`reset role; set test.uid='${uid ?? ""}'; set role ${role};`);
+const one = async (q) => (await db.query(q)).rows[0];
+
+await as("authenticated", A);
+const p = await one(`insert into products(name,size,stock,cost,price) values ('Test','M',3,10,30) returning id`);
+const s = await one(`insert into sales(product_id,qty,unit_price) values ('${p.id}',2,30) returning *`);
+assert.equal(s.product_name, "Test"); assert.equal(+s.unit_cost, 10);
+assert.equal((await one("select stock from products")).stock, 1);
+await assert.rejects(db.query(`insert into sales(product_id,qty,unit_price) values ('${p.id}',2,30)`), /Stock insuffisant/);
+await assert.rejects(db.query(`update sales set qty=1`), /Supprime la vente/);
+await db.query("update sales set paid=false");
+await as("authenticated", B);
+for (const t of ["products", "sales"]) assert.equal((await db.query(`select * from ${t}`)).rows.length, 0, "fuite entre comptes");
+await assert.rejects(db.query(`insert into sales(product_id,qty,unit_price) values ('${p.id}',1,30)`), /introuvable/);
+await assert.rejects(db.query(`insert into products(user_id,name) values ('${A}','x')`), /row-level security/);
+await assert.rejects(db.query("select * from google_accounts"), /permission denied/);
+await assert.rejects(db.query("select * from due_reminders()"), /permission denied/);
+await as("anon"); await assert.rejects(db.query("select * from products"), /permission denied/);
+await as("authenticated", A);
+await db.query("delete from sales"); assert.equal((await one("select stock from products")).stock, 3);
+await db.query(`insert into sales(product_id,qty,unit_price) values ('${p.id}',1,30)`); await db.query("delete from products");
+assert.equal((await one("select product_id, product_name from sales")).product_name, "Test");
+
+const e = await one(`insert into events(title,starts_at,remind_minutes) values ('Quiz', now()+interval '50 minutes','{1440,60,15}') returning id, updated_at`);
+await db.query(`update events set gcal_id='g', synced_at=now()`);
+assert.deepEqual((await one("select updated_at from events")).updated_at, e.updated_at);
+await as("service_role");
+const due = (await db.query("select minutes from due_reminders()")).rows;
+assert.deepEqual(due.map((d) => d.minutes), [60]);
+await db.query(`insert into sent_reminders select event_id,minutes,starts_at from due_reminders()`);
+assert.equal((await db.query("select * from due_reminders()")).rows.length, 0);
+await as("authenticated", A); await db.query("update events set title='Quiz 2'");
+assert.notDeepEqual((await one("select updated_at from events")).updated_at, e.updated_at);
+console.log("base de données : ok"); await db.close();
