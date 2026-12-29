@@ -15,7 +15,7 @@ export const longDay = (d) => dLong.format(new Date(d));
 export const time = (d) => dTime.format(new Date(d));
 export const relDay = (d) => { const n = daysUntil(d); return n === 0 ? "aujourd'hui" : n === 1 ? "demain" : n === -1 ? "hier" : n > 1 && n < 7 ? `dans ${n} jours` : day(d); };
 export const localInput = (d) => { const x = new Date(d); return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
-export const money = (n, cur) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: cur, maximumFractionDigits: Number.isInteger(+n) ? 0 : 2 }).format(n);
+export const money = (n, cur) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: cur, currencyDisplay: "narrowSymbol", maximumFractionDigits: Number.isInteger(+n) ? 0 : 2 }).format(n);
 export const plural = (n, one, many = one + "s") => `${n} ${n > 1 ? many : one}`;
 export const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 

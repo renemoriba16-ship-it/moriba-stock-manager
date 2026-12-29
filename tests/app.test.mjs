@@ -27,7 +27,7 @@ try {
   assert.equal(await p.locator("main img").count(), 0, "texte non échappé");
   await p.click('.top [data-act="sale"]'); assert.equal(await p.inputValue("[name=unit_price]"), "25"); await shot("vente"); await p.fill("[name=qty]", "9"); await p.click("dialog .btn"); await p.waitForSelector("#toast.bad"); await shot("erreur");
   await p.fill("[name=qty]", "3"); await p.click("dialog .btn"); await p.waitForSelector("dialog:not([open])", { state: "attached" });
-  assert.match(await p.textContent(".score"), /75/); assert.match(await p.textContent("main"), /2 en stock/);
+  assert.match(await p.textContent(".score"), /75\sRM/); assert.match(await p.textContent("main"), /2 en stock/);
   await p.click('[data-act="sale-open"]'); await p.click('dialog [data-act="del"]'); await p.waitForFunction(() => /5 en stock/.test(document.querySelector("main").textContent));
 
   await go("fac"); await p.click('.top [data-act="event"]'); await p.fill("[name=title]", "Examen final"); await p.fill("[name=course]", "Algèbre"); await shot("echeance"); await p.click("dialog .btn");

@@ -9,7 +9,7 @@ const DEFAULTS = {
   events: { course: "", kind: "autre", duration_min: 60, remind_minutes: [1440, 60], done: false, notes: "", source: "app", deleted_at: null },
   mails: {}, templates: { keywords: "" }, messages: {}, sites: { html: "", status: "attente" },
 };
-export const settings = { name: "", currency: "EUR", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, tone: "Chaleureux, clair et direct." };
+export const settings = { name: "", currency: "MYR", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, tone: "Chaleureux, clair et direct." };
 export const data = Object.fromEntries(TABLES.map((t) => [t, []]));
 export let sb = null;
 let examples = false;
@@ -103,6 +103,7 @@ export async function init() {
 function restore(o) {
   for (const t of TABLES) data[t] = Array.isArray(o.data?.[t]) ? o.data[t] : [];
   Object.assign(settings, o.settings); examples = !!o.examples;
+  if (examples && settings.currency === "EUR") settings.currency = "MYR"; // ancien réglage par défaut, jamais choisi
 }
 export const exportJson = () => JSON.stringify({ app: "moriba", data, settings }, null, 1);
 export function importJson(text) {

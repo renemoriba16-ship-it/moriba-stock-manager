@@ -1,8 +1,8 @@
 -- Moriba Agent : schéma initial. Chaque ligne appartient à un utilisateur (RLS partout).
 create table public.settings (
   user_id uuid primary key default auth.uid() references auth.users on delete cascade,
-  name text not null default '', currency text not null default 'EUR' check (currency ~ '^[A-Z]{3}$'),
-  timezone text not null default 'Europe/Paris', tone text not null default 'Chaleureux, clair et direct.'
+  name text not null default '', currency text not null default 'MYR' check (currency ~ '^[A-Z]{3}$'),
+  timezone text not null default 'Asia/Kuala_Lumpur', tone text not null default 'Chaleureux, clair et direct.'
 );
 create table public.products (
   id uuid primary key default gen_random_uuid(),
